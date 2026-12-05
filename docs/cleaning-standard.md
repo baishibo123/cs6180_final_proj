@@ -42,10 +42,10 @@ fnspid_news → resolve_universe → check_link → drop_row_duplicates → tag_
 
 | Step | Rule | Effect measured so far | ADR |
 |---|---|---|---|
-| `resolve_universe` | Resolve each (ticker, news date) to the nearest snapshot entry within 3 years. Keep ordinary common stocks on NYSE, NYSE American or Nasdaq that have a price file. Attach the point-in-time company name. | Unresolved: under 1% of rows per year. Typed as common: 68.8% of 2014–2023 rows. | 011, 012, 017, 018 |
-| `check_link` | Keep a row only if the headline names the firm. Ticker matches: "(XOM)", "(NYSE: XOM)", "$AAPL", or a bare ticker of 3+ letters in a title that is not all caps. Name matches: the point-in-time name without legal suffixes, or its distinctive first word. | Keeps 43.1% of universe rows in 2014–2023 (37.5–50.8% by year). | 014 |
+| `resolve_universe` | Resolve each (ticker, news date) to the nearest snapshot entry within 3 years. Keep ordinary common stocks on NYSE, NYSE American or Nasdaq that have a price file. Attach the point-in-time company name. | Unresolved: under 1% of rows per year. Typed as common: 64.8% of 2014–2023 rows. | 011, 012, 017, 018 |
+| `check_link` | Keep a row only if the headline names the firm. Ticker matches: "(XOM)", "(NYSE: XOM)", "$AAPL", or a bare ticker of 3+ letters in a title that is not all caps. Name matches: the point-in-time name without legal suffixes, or its distinctive first word. | Keeps 43.7% of universe rows in 2014–2023 (38.8–50.9% by year). | 014 |
 | `drop_row_duplicates` | Keep the first row of each (ticker, date, URL). | Removes at most 0.7% of rows per year. | 015 |
-| `tag_price_move` | Set `price_move_kind` ∈ {`list`, `new_high_low`, `technical`, `single_move`, `none`}. | Tags 8.1% of rows passing `check_link`. | 015 |
+| `tag_price_move` | Set `price_move_kind` ∈ {`list`, `new_high_low`, `technical`, `single_move`, `none`}. | Tags 8.0% of rows passing `check_link`. | 015 |
 
 The rest of this section gives the detailed rules for each step.
 
@@ -79,8 +79,11 @@ name. Rules are tried in order:
        S.p.A., PJSC, Tbk …) or a country tag ("(Canada)") → excluded as foreign.
     5. Otherwise it is a bare company name ("AT&T Inc.", "Visa Inc.") → **common (kept)**.
 
-    **Open:** rule 10 keeps "Common Stock" names even when they carry the markers of 11.3 and
-    11.4 (`critiques.md` 4.17).
+    The markers of 11.3 and 11.4 also apply to names typed common by rule 10, with two
+    exceptions (ADR-017 amendment):
+    - "Trust" applies only to bare names, because "Common Stock" names with "Trust" include
+      banks such as Northern Trust;
+    - a "(DE)" tag marks a Delaware issuer and overrides 11.4.
 
 Rule 4 matches both spellings, "Depositary" and "Depository". Rule 9 also covers "NY Registry
 Shares". In the first implementation, rule 4 matched only "Depository", so ADRs whose names also

@@ -247,47 +247,49 @@ Checked 2026-12-01 by `scripts/fnspid_duplicate_check.py` (full file) and
   All 20 of 20 randomly drawn tagged headlines were price-move headlines. Some also give a reason
   ("Shares Up 22.5% … After Q4 Earnings Beat").
 
-### `news_filter` output, 2013-10-01 to 2023 (second full run, 2026-12-05)
+### `news_filter` output, 2013-10-01 to 2023 (third full run, 2026-12-05)
 
 Command: `.venv/bin/python -m pipeline.news_filter … --start 2013-10-01 --end 2023-12-31 --out
-data/processed` (74 s). Outputs: `data/processed/headlines_20131001_20231231.parquet` and
+data/processed` (75 s). Outputs: `data/processed/headlines_20131001_20231231.parquet` and
 `funnel_20131001_20231231.csv`. The names in quotes in the table header are the funnel's column
 names.
 
-This run adds two things:
-- the bare-name rule and its name-cleaning fixes (ADR-017);
-- the 2013 Q4 rows, which are context only.
+How the kept count changed across runs (2014–2023):
 
-The first run (2026-12-01, 2014–2023, before ADR-017) kept 1,244,193 headlines. ADR-017 adds
-27,311 headlines in 2014–2023.
+| Run | Change | Headlines |
+|---|---|---|
+| First (2026-12-01) | ADR-011 to ADR-015 | 1,244,193 |
+| Second (2026-12-05) | Bare names typed (ADR-017); 2013 Q4 context rows added | 1,271,504 |
+| Third (2026-12-05) | Foreign, REIT and L.P. markers applied to all names (ADR-017 amendment) | 1,208,784 |
 
 | Year | Raw | After universe ("universe") | After check_link ("check_link") | After dedup ("dedup") | Kept % |
 |---|---|---|---|---|---|
-| 2013 (Q4, context only) | 68,314 | 41,055 | 16,395 | 16,388 | 24.0 |
-| 2014 | 335,415 | 198,643 | 82,483 | 82,458 | 24.6 |
-| 2015 | 523,560 | 292,436 | 126,689 | 125,827 | 24.0 |
-| 2016 | 506,555 | 294,373 | 128,480 | 128,451 | 25.4 |
-| 2017 | 456,731 | 302,341 | 125,829 | 125,760 | 27.5 |
-| 2018 | 654,639 | 422,279 | 181,365 | 181,262 | 27.7 |
-| 2019 | 640,422 | 430,406 | 200,386 | 199,324 | 31.1 |
-| 2020 | 351,832 | 271,827 | 113,472 | 113,186 | 32.2 |
-| 2021 | 181,623 | 141,916 | 72,127 | 72,125 | 39.7 |
-| 2022 | 280,354 | 226,186 | 103,022 | 103,021 | 36.7 |
-| 2023 | 954,117 | 373,733 | 140,094 | 140,090 | 14.7 |
-| **Total 2014–2023** | **4,885,248** | **2,954,140** | **1,273,947** | **1,271,504** | **26.0** |
+| 2013 (Q4, context only) | 68,314 | 38,179 | 15,423 | 15,416 | 22.6 |
+| 2014 | 335,415 | 185,315 | 77,824 | 77,800 | 23.2 |
+| 2015 | 523,560 | 271,203 | 119,137 | 118,313 | 22.6 |
+| 2016 | 506,555 | 273,969 | 121,212 | 121,184 | 23.9 |
+| 2017 | 456,731 | 282,899 | 119,086 | 119,023 | 26.1 |
+| 2018 | 654,639 | 395,773 | 171,819 | 171,725 | 26.2 |
+| 2019 | 640,422 | 405,035 | 190,684 | 189,671 | 29.6 |
+| 2020 | 351,832 | 258,108 | 108,534 | 108,259 | 30.8 |
+| 2021 | 181,623 | 135,881 | 69,169 | 69,167 | 38.1 |
+| 2022 | 280,354 | 217,178 | 98,757 | 98,756 | 35.2 |
+| 2023 | 954,117 | 348,078 | 134,890 | 134,886 | 14.1 |
+| **Total 2014–2023** | **4,885,248** | **2,773,439** | **1,211,112** | **1,208,784** | **24.7** |
 
 All counts below are for 2014–2023.
 
-- **The output** has 1,271,504 headlines over 3,502 tickers. The 2013 Q4 rows add 16,388
+- **The output** has 1,208,784 headlines over 3,312 tickers. The 2013 Q4 rows add 15,416
   context-only headlines.
-- **Sources:** nasdaq.com 620,355 rows; benzinga.com 316,895; seekingalpha.com 170,284;
-  zacks.com 87,428; gurufocus.com 43,919; investors.com 18,711.
+- **Sources:** nasdaq.com 593,073 rows; benzinga.com 300,649; seekingalpha.com 160,192;
+  zacks.com 82,538; gurufocus.com 41,617; investors.com 17,711.
 - **`resolve_universe` exclusions (rows):**
 
   | Reason | Rows |
   |---|---|
   | Fund or ETF | 773,218 |
-  | No price file | 408,456 |
+  | No price file | 391,690 |
+  | Foreign by name (rules 10 and 11) | 200,903 |
   | ADR | 181,709 |
   | Foreign ordinary shares | 143,550 |
   | Notes | 108,227 |
@@ -295,10 +297,9 @@ All counts below are for 2014–2023.
   | MLP units | 57,004 |
   | Warrants | 40,482 |
   | Unresolved | 37,984 |
-  | Bare name, foreign (rule 11.4) | 27,665 |
+  | REIT, L.P. or Trust by name | 37,764 |
   | Units | 19,430 |
   | Trust shares | 15,441 |
-  | Bare name with REIT, L.P. or Trust (rule 11.3) | 13,535 |
   | Unclassified name (rule 11.2) | 2,595 |
   | Non-kept exchange | 888 |
   | Rights | 32 |
@@ -307,24 +308,24 @@ All counts below are for 2014–2023.
 
   | Matcher | Rows | Share |
   |---|---|---|
-  | name | 619,827 | 48.7% |
-  | ticker | 336,229 | 26.4% |
-  | bare_ticker | 230,189 | 18.1% |
-  | first_word | 85,259 | 6.7% |
+  | name | 591,205 | 48.9% |
+  | ticker | 320,349 | 26.5% |
+  | bare_ticker | 218,050 | 18.0% |
+  | first_word | 79,180 | 6.6% |
 
 - **Tags:**
-  - list-style headlines: 106,074 (8.3%);
-  - price-move headlines: 102,452 (8.1%) — single_move 50,006, technical 28,562, list 13,427,
-    new_high_low 10,457.
+  - list-style headlines: 100,497 (8.3%);
+  - price-move headlines: 96,847 (8.0%) — single_move 47,671, technical 26,951, list 12,416,
+    new_high_low 9,809.
 - **No price file.** In the first run, 1,422 common-stock tickers with news had no FNSPID price
   file (400,853 rows). They include:
   - firms no longer listed (YHOO, TWX, AET, WFM, BHI);
-  - current large caps (VZ, SNAP, SPG, WMB).
+  - large firms still listed: NVDA, META, BRK-B, VZ, SNAP, SPG, WMB.
 
-  Only 14.8% of these tickers appear in today's directory. With bare names typed, the gap is
-  408,456 rows. These firms are dropped (ADR-018).
+  Only 14.8% of these tickers appear in today's directory. In the third run the gap is 391,690
+  rows. These firms are dropped (ADR-018).
 - **Bare names (rule 11, ADR-017).** Before ADR-017, 118,448 resolved rows (2013 Q4 to 2023)
-  carried a name that rules 1–10 could not type. Rule 11 now types them as follows:
+  carried a name that rules 1–10 could not type. Rule 11 types them as follows:
 
   | Type | Rows | On a kept exchange with a price file |
   |---|---|---|
@@ -336,17 +337,93 @@ All counts below are for 2014–2023.
   | ordinary shares or ADR (rule-9 and rule-4 fixes) | 327 | 278 |
 
   Common examples: AT&T, Visa, Foot Locker, Advance Auto Parts, AMETEK, XPO Logistics.
+- **Markers on "Common Stock" names (ADR-017 amendment).** Applying the foreign, REIT and L.P.
+  markers to names typed common by rule 10 removes 62,720 headlines. About 56,400 of them carry
+  a foreign marker and about 6,300 carry REIT or L.P.
+  - Most are ADRs listed as "Common Stock" (Novartis AG, GlaxoSmithKline PLC, Petrobras S.A.)
+    and foreign-incorporated issuers (Schlumberger N.V., Marvell Technology Group Ltd.).
+  - The REIT and L.P. rows include American Tower (REIT) and Enterprise Products Partners L.P.
+  - About 3,000 of the removed rows belong to US issuers whose legal name ends in "Ltd.": G-III
+    Apparel Group, Steven Madden, Vector Group, Trimble Navigation, Marten Transport.
 
 ### Prices: `Stock_price/full_history.zip`
 
-The file is 589,525,596 bytes. It was not downloaded; its index was read over HTTP range requests.
+The file was downloaded on 2026-12-05 to `data/fnspid/prices/`:
+- size 589,525,596 bytes;
+- SHA-256 `03da4fce7ebea90d5715ba3501773d410ae663b617027b338ef000a9955dab91`, equal to Hugging
+  Face's `x-linked-etag`;
+- dataset commit `bf9189c4`.
 
-- It holds 7,693 per-ticker CSVs with columns `date, volume, open, high, low, close, adj close`.
-  The sampled file runs to 2023-12-28.
-- It includes ETFs, warrants, and preferreds (e.g. BROGW, BPYPO).
-- It includes some delisted names (BBBY, FRC, TWTR, ATVI, CTXS), but SIVB is missing.
-- `adj close` differs from `close` (dividend adjustment). Whether `open` and `close` are
-  split-adjusted has not been checked.
+- **Layout.** 7,693 per-ticker CSVs sit under `full_history/`. The zip also holds macOS
+  `__MACOSX/._*` metadata entries, which are not data.
+  - The columns are `date, open, high, low, close, adj close, volume`, in an order that differs
+    between files.
+  - Rows run newest first.
+- **Split basis.** `open` and `close` are split-adjusted on one basis. For example, the closes
+  just before these splits are the adjusted values:
+
+  | Ticker | Date | Close in the file | Raw close | Splits |
+  |---|---|---|---|---|
+  | AAPL | 2020-08-28 | 124.81 | 499.23 | 4:1 on 2020-08-31 |
+  | TSLA | 2020-08-28 | 147.56 | 2,213.40 | 5:1 in 2020, 3:1 in 2022 |
+  | AMZN | 2022-06-03 | 122.35 | 2,447.00 | 20:1 on 2022-06-06 |
+
+  `adj close` also adjusts for dividends. A session's open-to-close return is therefore not
+  affected by splits.
+- **Calendar.** SPY has 252, 252, 252, 251, 251, 252, 253, 252, 251 and 249 sessions in 2014–2023;
+  the 2023 count runs through 12-28. These match the NYSE calendar, and no session has zero
+  volume.
+- **Files that stop early.** Many files end before 2023-12-28 although the firm kept trading:
+
+  | Last date | Files |
+  |---|---|
+  | 2023-12-28 (end of data) | 4,429 |
+  | 2020-07-02 | 2,351 |
+  | 2020-06-19 | 425 |
+  | 2020-04-01 | 301 |
+
+  639 of the 3,312 tickers in the headline table have a file ending on 2020-07-02 (SBUX, MMM,
+  PM, MCK). GOOGL's file ends on 2020-04-01.
+- **Delisted names.** Some delisted names have files (BBBY, FRC, TWTR, ATVI, CTXS), but SIVB does
+  not.
+- **Other securities.** The files include ETFs, warrants and preferreds (e.g. BROGW, BPYPO).
+
+### `return_join` output (2026-12-05)
+
+Command: `.venv/bin/python -m pipeline.return_join --headlines
+data/processed/headlines_20131001_20231231.parquet --prices data/fnspid/prices/full_history.zip
+--out data/processed` (6 s). Output: `data/processed/returns_20131001_20231231.parquet`, one row
+per (ticker, news date). In the table, low_price and extreme_move count only `ok` rows.
+
+| Year | (ticker, date) pairs | ok | no_price | no_trade | low_price | extreme_move |
+|---|---|---|---|---|---|---|
+| 2013 (Q4) | 10,119 | 9,356 | 754 | 9 | 265 | 1 |
+| 2014 | 50,686 | 47,040 | 3,538 | 108 | 1,553 | 3 |
+| 2015 | 70,532 | 69,041 | 1,344 | 147 | 3,406 | 1 |
+| 2016 | 72,713 | 71,910 | 650 | 153 | 4,477 | 11 |
+| 2017 | 75,094 | 74,570 | 431 | 93 | 4,041 | 5 |
+| 2018 | 95,877 | 95,418 | 377 | 82 | 5,892 | 11 |
+| 2019 | 106,322 | 105,951 | 334 | 37 | 8,372 | 6 |
+| 2020 | 68,280 | 66,284 | 1,977 | 19 | 5,342 | 27 |
+| 2021 | 51,711 | 48,519 | 3,172 | 20 | 1,185 | 10 |
+| 2022 | 70,358 | 66,154 | 4,192 | 12 | 2,446 | 8 |
+| 2023 | 86,726 | 81,485 | 5,226 | 15 | 3,759 | 4 |
+| **Total 2014–2023** | **748,299** | **726,372** | **21,241** | **686** | **40,473** | **86** |
+
+- **Why `no_price` (2014–2023):**
+  - the file ended before the session: 14,193;
+  - the file starts after the session, because it covers a later listing (DOW, BTU): 6,604;
+  - a gap inside the file: 441;
+  - the news date is after the last session: 3.
+- **`bad_price`:** none.
+- **Returns of `ok` rows:**
+
+  | Quantile | 0.1% | 1% | 50% | 99% | 99.9% |
+  |---|---|---|---|---|---|
+  | Open-to-close return | −20.6% | −9.4% | 0.0% | +9.5% | +22.5% |
+
+  86 rows move more than 50% within the session. The largest are ADTX (+468%, 2023-08-30) and
+  SAEX (+300%, 2016-08-03).
 
 ## 4. Local inference dry run (2026-11-30)
 

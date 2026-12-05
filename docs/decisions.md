@@ -392,6 +392,20 @@ Still open here: the "first 5" threshold and de-duplication of the pool.
 - A name cannot reveal every foreign issuer, REIT or closed-end fund. Examples are Franco-Nevada, Orange (an ADR), Two Harbors and Saratoga Investment (`critiques.md` 4.17).
 - Rule 10 still keeps "Common Stock" names that carry a foreign legal form or "REIT" (Schlumberger N.V., Novartis AG). Rule 11 excludes the same markers. Whether to apply them to all names is open.
 
+**Amendment (2026-12-05, user): the markers apply to every name.**
+- **The rule.** Every name typed common is now checked for the foreign marker (a legal form or a country tag) and for the REIT and L.P. markers, including names that say "Common Stock".
+- **Exceptions.**
+  - "Trust" stays bare-only, because in "Common Stock" names it also marks banks such as Northern Trust.
+  - A "(DE)" tag marks a Delaware issuer and overrides the foreign marker.
+  - "Limited Liability" and "Limited Voting" are not legal forms.
+- **Effect.** 62,720 fewer headlines in 2014–2023, leaving 1,208,784.
+  - Most are ADRs listed as "Common Stock" (Novartis AG, GlaxoSmithKline PLC) and foreign-incorporated issuers (Schlumberger N.V., Marvell Technology Group Ltd.).
+  - The rest are REITs and partnerships that name themselves (American Tower (REIT), Enterprise Products Partners L.P.).
+- **Why.** The paper's universe is CRSP share codes 10/11, which leave out ADRs, foreign-incorporated issuers, REITs and partnerships. With the markers applied everywhere, our universe is closer to that, and a name gets the same type whether or not it says "Common Stock".
+- **Known limitation.**
+  - About 3,000 excluded rows belong to US issuers whose legal name ends in "Ltd." (G-III Apparel Group, Steven Madden, Vector Group, Trimble Navigation).
+  - REITs named "… Trust" whose listing says "Common Stock" stay in the sample.
+
 ---
 
 ## ADR-018: Firms without a FNSPID price file are dropped, and the bias is reported
@@ -407,3 +421,33 @@ Still open here: the "first 5" threshold and de-duplication of the pool.
 - WRDS/CRSP through the university library: access is uncertain.
 
 **Why:** The bias is real: the sample leans toward survivors, and the gap also removes some firms for no economic reason. It is acceptable next to the size of the remaining sample (`verified-facts.md` §3).
+
+**Amendment (2026-12-05): files that end early.**
+- **What happens.** Many price files stop before the end of the data although the firm kept trading. 2,351 files end on 2020-07-02, among them those of 639 headline tickers (SBUX, MMM, PM).
+- **The rule.** The same policy applies: a headline whose next session has no price gets no return. It is counted, never filled (ADR-019).
+- **Size.** In 2014–2023 this affects 14,193 (ticker, date) pairs, 1.9% of all pairs (`verified-facts.md` §3).
+
+---
+
+## ADR-019: `return_join` takes the next session's open-to-close return from FNSPID prices, with tags instead of drops
+
+**Decided (2026-12-05, user):**
+- **Window.** A headline dated d gets the return from the open to the close of the first trading session strictly after d (ADR-006). News from weekends and holidays rolls to the next session.
+- **Calendar.** Trading sessions are the dates in SPY's price file. For 2014–2023 they match the NYSE calendar.
+- **Prices.** The return uses the session's `open` and `close`. Both are split-adjusted on one basis, so a split cannot distort a session's return. `adj close` is never used: paired with `open`, it would count dividends as losses.
+- **Market.** SPY's open-to-close return in the same session is stored on every row. Whether to market-adjust is decided at presentation (ADR-006).
+- **Tags, not drops.**
+  - `price_status` records whether the session has a usable price:
+    - `no_price`: no row for that session (halted, delisted, or a gap in the file);
+    - `no_trade`: zero volume;
+    - `bad_price`: open or close ≤ 0.
+  - Only `ok` rows carry a return.
+  - `low_price` (open below $5) and `extreme_move` (|return| above 50%) are tagged on `ok` rows.
+- **Output.** One row per (ticker, news date), `returns_<span>.parquet`, joined to scores on (ticker, date).
+
+**Alternatives:**
+- An exchange-calendar package instead of SPY's dates. That adds a dependency, and SPY's dates already match the calendar.
+- Dropping low-price or extreme-move rows. They are tagged instead, as ADR-011 does for headlines.
+- Filling missing prices from another source. ADR-018 rules this out.
+
+**Why:** The window is fixed by ADR-006, and this is the most direct way to measure it with the data we have. Tags keep every row visible, so results can be shown with and without each group.

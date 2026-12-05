@@ -297,8 +297,8 @@ tags as firm-specific news therefore puts mostly unrelated headlines into each f
 
 **4.12c FNSPID's price files miss many firms that have news.** [checked] 1,422 common-stock
 tickers carry 400,853 news rows but have no price file. Only 14.8% of these tickers are still
-listed today; examples are YHOO, TWX and AET. A few current large caps are missing too, among
-them VZ, SNAP and SPG. Using only the bundled prices therefore drops delisted firms
+listed today; examples are YHOO, TWX and AET. Some of the largest current firms are missing too,
+among them NVDA, META, BRK-B, VZ, SNAP and SPG. Using only the bundled prices therefore drops delisted firms
 (survivorship) and leaves arbitrary gaps.
 
 *Decision (2026-12-05, ADR-018).* We use only the bundled prices. These tickers are dropped, and
@@ -308,7 +308,7 @@ no other price source is added. The report states the bias as a limitation:
 - the gap also removes some large firms that are still listed, for no economic reason.
 
 The dropped rows are a minority of the news (about 400,000 rows before `check_link`), and the
-sample keeps about 1.27 million headlines.
+sample keeps about 1.21 million headlines.
 
 **4.13 FNSPID's "UTC" timestamps are not UTC.** [checked]
 
@@ -359,16 +359,23 @@ The name still cannot reveal everything. Among the 61,318 universe rows typed co
 - REITs without "REIT" in the name, about 3,200 rows: Two Harbors, MFA Financial;
 - closed-end funds and BDCs, about 400 rows: Saratoga Investment, Adams Express.
 
-*Rule 10 and rule 11 treat foreign issuers differently.* Rule 10 keeps any name that says "Common
-Stock", even when the name also carries a foreign legal form. Among the rows kept by the first
-full run, those include:
+*Rule 10 and rule 11 now treat these markers the same way (ADR-017 amendment, 2026-12-05).*
+Until then, rule 10 kept any name that said "Common Stock", even one that also carried a foreign
+legal form. Among the rows kept by the first full run, those included:
 
 - 54,940 rows (189 names) with a foreign legal form: Schlumberger N.V., Novartis AG, GlaxoSmithKline
   PLC;
 - 3,057 rows with "REIT";
 - 2,431 rows with "L.P.".
 
-Rule 11 excludes the same markers when the name is bare. The two rules are not yet consistent.
+The foreign, REIT and L.P. markers now apply to every name. This removes 62,720 headlines from
+2014–2023. Two residual errors remain:
+
+- **US issuers named "Ltd.".** About 3,000 of the removed rows belong to US issuers whose legal
+  name ends in "Ltd." (G-III Apparel Group, Steven Madden, Vector Group, Trimble Navigation).
+- **REITs named "… Trust".** REITs whose listing says "Common Stock" stay in the sample, about
+  12,000 rows (Medical Properties Trust, Vornado Realty Trust). "Trust" cannot be applied to
+  those names, because the same word marks banks such as Northern Trust.
 
 **4.18 Security identity is resolved point in time, not tracked across time.** [position; known
 limitation, caused by data access]
@@ -401,6 +408,19 @@ returns do not depend on cross-time identity.
 - `check_link` requires the headline to name the point-in-time firm. A wrong mapping therefore
   drops the row rather than mislabeling it.
 - Unresolved symbols are counted in the filter funnel, not hidden.
+
+**4.19 Many FNSPID price files stop in mid-2020 although the firm kept trading.** [checked]
+
+- **The files.** Of 7,693 price files, 4,429 run to the end of the data (2023-12-28). 2,351 end
+  on 2020-07-02, 425 on 2020-06-19 and 301 on 2020-04-01.
+- **The headline table.** 639 of its 3,312 tickers have a file that ends on 2020-07-02, among
+  them SBUX, MMM, PM and MCK. GOOGL's file ends on 2020-04-01.
+- **The effect.** News about these firms after the file ends gets no return. In 2014–2023 that
+  is 14,193 (ticker, date) pairs, 1.9% of all pairs, concentrated in 2021–2023 (about 6% of
+  those years' pairs).
+
+The gap follows from when FNSPID collected each file, not from the firm. Like 4.12c, it removes
+news for no economic reason (ADR-018 amendment).
 
 ## 5. Methods proposed during the design and rejected
 
