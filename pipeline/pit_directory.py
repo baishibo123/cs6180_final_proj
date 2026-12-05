@@ -35,11 +35,14 @@ TYPE_RULES = [
     ("common", r"comm?m?o?n\s+st(?:oc|co)k|commn stock|common shares?|\bclass [a-z]\b|capital stock"),
 ]
 # A foreign legal form after the first word ("Total S.A.", "Equinor ASA"), or a country tag ("(Canada)").
-FOREIGN_NAME = (
-    r"(?<=\s)(?:ltd|limited|plc|p\.l\.c|s\.\s?a|sa|s\.\s?p\.\s?a|spa|n\.\s?v|nv|ag|se|asa|a/s|ab|oyj|pjsc|ojsc|tbk|bhd"
-    r"|pty|b\.\s?v|gmbh|kgaa|s\.a\.b|sab|aktiengesellschaft)\.?(?![\w./])"
-    r"|\((?:canada|ireland|switzerland|netherlands|chile|bermuda|cayman islands|united kingdom|uk|israel|bahamas"
+# "(DE)" marks a Delaware issuer and overrides both ("Kosmos Energy Ltd. Common Shares (DE)").
+_FOREIGN_FORM = (
+    r"(?<=\s)(?:ltd|limited(?!\s+(?:liability|voting))|plc|p\.l\.c|s\.\s?a|sa|s\.\s?p\.\s?a|spa|n\.\s?v|nv|ag|se|asa"
+    r"|a/s|ab|oyj|pjsc|ojsc|tbk|bhd|pty|b\.\s?v|gmbh|kgaa|s\.a\.b|sab|aktiengesellschaft)\.?(?![\w./])")
+_COUNTRY_TAG = (
+    r"\((?:canada|ireland|switzerland|netherlands|chile|bermuda|cayman islands|united kingdom|uk|israel|bahamas"
     r"|panama|liberia|marshall islands|jersey|guernsey|luxembourg|singapore|hong kong|china|mexico|brazil|greece)\)")
+FOREIGN_NAME = rf"^(?!.*\((?:de|delaware)\)).*?(?:{_FOREIGN_FORM}|{_COUNTRY_TAG})"
 # Rule 11 (ADR-017): no share description matched. A name that still describes a security or a fund is not a
 # bare company name; a bare name is common stock unless it names a REIT, partnership or trust, or looks foreign.
 BARE_NAME_RULES = [
@@ -50,6 +53,12 @@ BARE_NAME_RULES = [
     ("foreign_name", FOREIGN_NAME),
 ]
 _RULES = [(label, re.compile(pat)) for label, pat in TYPE_RULES + BARE_NAME_RULES]
+# ADR-017 amendment: the REIT, partnership and foreign markers also apply to names typed common by rule 10.
+# "Trust" stays bare-only, because in "Common Stock" names it also marks banks (Northern Trust).
+_COMMON_EXCLUSIONS = [
+    ("reit_lp_trust", re.compile(r"\breits?\b|real estate investment|\bl\.\s?p\.|\blp\b|limited partnership")),
+    ("foreign_name", re.compile(FOREIGN_NAME)),
+]
 SHARE_DESC = re.compile(
     r"\s+(?:class [a-z]\s+)?(?:new\s+)?(?:comm?m?o?n\s+st(?:oc|co)k|commn stock|common shares?|capital stock)\b.*$",
     re.I)
@@ -72,7 +81,10 @@ def classify_security(name: str, is_etf: bool) -> str:
     if is_etf:
         return "fund"
     low = name.lower()
-    return next((label for label, rx in _RULES if rx.search(low)), "common")  # no rule matched: a bare name
+    label = next((label for label, rx in _RULES if rx.search(low)), "common")  # no rule matched: a bare name
+    if label == "common":
+        label = next((lab for lab, rx in _COMMON_EXCLUSIONS if rx.search(low)), "common")
+    return label
 
 
 def _without_legal_suffix(name: str) -> str:

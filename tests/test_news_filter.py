@@ -83,6 +83,18 @@ def test_core_name(name, expected):
     ("Comcast Holdings ZONES", False, "other"),
     ("Telephone and Data Systems, Inc. Sr Nt", False, "other"),
     ("Tennessee Valley Authority", False, "other"),
+    # The foreign, REIT and L.P. markers apply to "Common Stock" names too; "Trust" does not (ADR-017 amendment)
+    ("Schlumberger N.V. Common Stock", False, "foreign_name"),
+    ("Novartis AG Common Stock", False, "foreign_name"),
+    ("Marvell Technology Group Ltd. - Common Stock", False, "foreign_name"),
+    ("Garmin Ltd. Common Stock (Switzerland)", False, "foreign_name"),
+    ("American Tower Corporation (REIT) Common Stock", False, "reit_lp_trust"),
+    ("Wheeler Real Estate Investment Trust, Inc. - Common Stock", False, "reit_lp_trust"),
+    ("Enterprise Products Partners L.P. Common Stock", False, "reit_lp_trust"),
+    ("Northern Trust Corporation - Common Stock", False, "common"),
+    ("Cronos Group Inc. - Common Share", False, "common"),
+    ("Kosmos Energy Ltd. Common Shares (DE)", False, "common"),
+    ("New Fortress Energy LLC - Class A Shares Representing Limited Liability Company Interests", False, "common"),
 ])
 def test_classify_security(name, is_etf, expected):
     assert classify_security(name, is_etf) == expected
