@@ -1,0 +1,13 @@
+# Raw and derived data (FNSPID CSV is ~23 GB); never commit it
+/data/
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# macOS finder metadata
+.DS_Store
+
+# Model weights (downloaded from Hugging Face; ~2.7 GB per vintage)
+/models/
