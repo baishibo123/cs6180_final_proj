@@ -210,6 +210,24 @@ Accepted pipeline shape: `fnspid_news → news_filter → [vintage_router → sc
 
 **Revisit when:** we design the scorer, after the cleaning standard (ADR-008).
 
+**Amendment (2026-12-05, user): prompt and labels decided; numerics still open.**
+- **Prompt.** The DatedGPT paper's prompt, inside the model's chat template (`<s>[INST] … [/INST]`). It takes the point-in-time company name (`cleaning-standard.md` §3.2) and the FNSPID title verbatim.
+- **Labels.** good / bad / neutral. Each is one token (`▁good` 1781, `▁bad` 4319, `▁neutral` 21104), read at the position after `[/INST]` from the log-softmax over the full vocabulary.
+- **Stored per prompt.** Colab stores raw log-probabilities only:
+  - five candidate tokens: the three labels plus `▁Good` and `▁Bad`;
+  - the top 10 next tokens.
+
+  On the Mac, `collect_scores` adds `label_mass`, the probability the three labels hold together. No score is derived yet (ADR-003).
+- **Numerics: still open.** They are decided from the Colab measurement session (`colab.md` §4), which measures fp32, fp16 and bf16 on the target GPU:
+  - the golden comparison;
+  - the batch-layout difference;
+  - throughput and the projected compute-unit cost.
+
+**Why:**
+- **Prompt.** DatedGPT follows it: 0.999 of the next-token mass falls on its labels, against 0.001 with the paper's prompt (amendment above).
+- **Labels.** Each label is one token, so its first-token log-probability is the full label's log-probability. On 64 headlines, the two scorings correlated at 1.0000 (`verified-facts.md` §4).
+- **Numerics.** The spike measured batching noise in label probability (bf16 0.031, fp16 0.006, fp32 0). That noise has to be weighed against cost on the GPU that runs the job, which has not been measured yet.
+
 ---
 
 ## ADR-011: Cleaning standard — drop only three kinds of rows, tag price-move headlines

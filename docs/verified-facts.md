@@ -475,6 +475,88 @@ Scripts: `scripts/make_dryrun_sample.py`, `scripts/dryrun_datedgpt.py`.
   | torch MPS fp32 | — | 8.5 (DatedGPT prompt) |
   | MLX bf16 | ~1,970 | 33 (DatedGPT prompt) |
 
+## 5. Scoring requests and the first bundle (2026-12-05)
+
+Code: `pipeline/scoring.py`, `pipeline/bundle.py`. Input: the third-run headline table
+(`data/processed/headlines_20131001_20231231.parquet`). Its 1,208,784 rows dated 2014–2023 are
+scored; the 15,416 rows of 2013 Q4 are context only.
+
+### Rendering
+
+- **The batched path matches the spike.** The batched path joins the chat prefix, the filled
+  template and the chat suffix, and tokenizes in chunks. It gives exactly the token ids that the
+  dry-run spike's `apply_chat_template` gives, one prompt at a time. All 5,000 headlines checked
+  match:
+  - 4,000 random rows from 2014–2023;
+  - 1,000 rows with non-ASCII characters, tabs, newlines or double spaces.
+- **Prompt shape.** Every sequence starts with BOS (id 1) and ends with ` [/INST]` (ids 518,
+  29914, 25580, 29962).
+- **Titles are used verbatim.** Of the 1,224,200 titles:
+  - 23,249 contain non-ASCII characters;
+  - 5 contain a tab or a newline;
+  - 8 contain a double space.
+
+### Requests per vintage
+
+Each row goes to vintage y−1 and to vintage 2024. A request is one distinct token sequence per
+vintage. Lengths are in tokens.
+
+| Vintage | News year | Rows | Requests | Tokens | Mean length | 99th percentile | Max | Units |
+|---|---|---|---|---|---|---|---|---|
+| 2013 | 2014 | 77,800 | 71,654 | 4,462,433 | 62.3 | 96 | 163 | 1 |
+| 2014 | 2015 | 118,313 | 109,171 | 6,571,031 | 60.2 | 97 | 163 | 1 |
+| 2015 | 2016 | 121,184 | 116,102 | 7,086,495 | 61.0 | 101 | 159 | 1 |
+| 2016 | 2017 | 119,023 | 111,085 | 6,919,595 | 62.3 | 105 | 167 | 1 |
+| 2017 | 2018 | 171,725 | 157,535 | 9,631,121 | 61.1 | 107 | 184 | 2 |
+| 2018 | 2019 | 189,671 | 177,523 | 10,674,606 | 60.1 | 101 | 183 | 2 |
+| 2019 | 2020 | 108,259 | 104,996 | 6,311,226 | 60.1 | 98 | 154 | 1 |
+| 2020 | 2021 | 69,167 | 67,036 | 3,917,885 | 58.4 | 94 | 104 | 1 |
+| 2021 | 2022 | 98,756 | 90,817 | 5,268,135 | 58.0 | 94 | 105 | 1 |
+| 2022 | 2023 | 134,886 | 112,399 | 6,422,901 | 57.1 | 93 | 107 | 1 |
+| **2013–2022** | 2014–2023 | **1,208,784** | **1,118,318** | **67,265,428** | 60.1 | | | **12** |
+| 2024 | 2014–2023 | 1,208,784 | 1,079,002 | 65,211,914 | 60.4 | 99 | 184 | 9 |
+| **Total** | | **2,417,568** | **2,197,320** | **132,477,342** | 60.3 | | | **21** |
+
+- **Repeated prompts.** The 1,208,784 scored rows hold 1,079,002 distinct prompts (89.3%). A
+  prompt repeats when the same company name and title appear at another URL, or under another
+  ticker with the same company name.
+- **Prompts that recur in later years.** These add 39,316 requests. Each year's vintage y−1
+  scores them again, so the y−1 vintages hold 1,118,318 requests, against 1,079,002 for vintage
+  2024.
+
+### Bundle `22d829ac9c9d4c1c`
+
+- **Command:** `.venv/bin/python -m pipeline.bundle pack --headlines
+  data/processed/headlines_20131001_20231231.parquet --model models/datedgpt-2013-instruct
+  --golden data/golden/51b93600c28b3493 --unit-tokens 8000000 --out data/bundles`. It took 55 s,
+  including `check_bundle`, with a peak memory footprint of 4.7 GB.
+- **Size:** 21 units of up to 8M tokens each (`colab.md` §5). The units take 125.7 MB; the whole
+  folder takes 126.2 MB.
+- **`check_bundle`:** every check passed:
+  - checks 1–7 of `colab.md` §2;
+  - the golden folder;
+  - 1,000 sampled rows, rendered and tokenized again.
+- **The bundle id changes** whenever the headline table changes.
+
+### Golden reference `data/golden/51b93600c28b3493/`
+
+The folder is named after the prompt spec's hash.
+
+- **Command:** `.venv/bin/python -m pipeline.bundle golden` with `--n 2000`. It took 298 s,
+  including building the requests, with a peak resident set of 7.1 GB.
+- **Prompts:** 2,000 vintage-2013 requests, spread evenly over the length ranking. They run from
+  36 to 163 tokens, median 60.
+- **Numerics:** fp32, torch 2.15.0 on MPS, transformers 5.24.1, one prompt per forward pass, so
+  no padding.
+- **Results:**
+  - Label mass: minimum 0.9666; 1st percentile 0.9904; 10th percentile 0.9976; median 0.9994.
+  - The top-1 next token is always one of the three labels: good 42.2%, neutral 41.4%, bad 16.4%.
+    The dry run's 1,000 random 2014 headlines in bf16 gave 43.5%, 40.9% and 15.6% (§4).
+  - `▁Good` and `▁Bad` together hold at most 0.0011.
+  - The lowest label masses go to list and quote titles. For example, "Technology Sector Update
+    for 12/29/2014: GOOG, CSIQ, TRP, SONS" gets 0.9666, and its next candidate after the labels is
+    `▁GO`.
+
 ## Sources
 
 - DatedGPT: https://arxiv.org/abs/2603.11838 ; https://huggingface.co/datedgpt
