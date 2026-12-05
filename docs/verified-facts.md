@@ -247,71 +247,95 @@ Checked 2026-12-01 by `scripts/fnspid_duplicate_check.py` (full file) and
   All 20 of 20 randomly drawn tagged headlines were price-move headlines. Some also give a reason
   ("Shares Up 22.5% … After Q4 Earnings Beat").
 
-### `news_filter` output, 2014–2023 (first full run, 2026-12-01)
+### `news_filter` output, 2013-10-01 to 2023 (second full run, 2026-12-05)
 
-Command: `.venv/bin/python -m pipeline.news_filter … --years 2014 2023 --out data/processed`
-(82 s). Outputs: `data/processed/headlines_2014_2023.parquet` and `funnel_2014_2023.csv`. The
-names in quotes in the table header are the funnel's column names.
+Command: `.venv/bin/python -m pipeline.news_filter … --start 2013-10-01 --end 2023-12-31 --out
+data/processed` (74 s). Outputs: `data/processed/headlines_20131001_20231231.parquet` and
+`funnel_20131001_20231231.csv`. The names in quotes in the table header are the funnel's column
+names.
+
+This run adds two things:
+- the bare-name rule and its name-cleaning fixes (ADR-017);
+- the 2013 Q4 rows, which are context only.
+
+The first run (2026-12-01, 2014–2023, before ADR-017) kept 1,244,193 headlines. ADR-017 adds
+27,311 headlines in 2014–2023.
 
 | Year | Raw | After universe ("universe") | After check_link ("check_link") | After dedup ("dedup") | Kept % |
 |---|---|---|---|---|---|
-| 2014 | 335,415 | 194,894 | 80,794 | 80,770 | 24.1 |
-| 2015 | 523,560 | 287,517 | 124,183 | 123,328 | 23.6 |
-| 2016 | 506,555 | 288,279 | 125,714 | 125,685 | 24.8 |
-| 2017 | 456,731 | 295,759 | 123,086 | 123,019 | 26.9 |
-| 2018 | 654,639 | 412,974 | 177,263 | 177,162 | 27.1 |
-| 2019 | 640,422 | 420,728 | 195,666 | 194,625 | 30.4 |
-| 2020 | 351,832 | 265,497 | 110,867 | 110,585 | 31.4 |
-| 2021 | 181,623 | 138,379 | 70,578 | 70,576 | 38.9 |
-| 2022 | 280,354 | 221,151 | 100,901 | 100,900 | 36.0 |
-| 2023 | 954,117 | 368,431 | 137,547 | 137,543 | 14.4 |
-| **Total** | **4,885,248** | **2,893,609** | **1,246,599** | **1,244,193** | **25.5** |
+| 2013 (Q4, context only) | 68,314 | 41,055 | 16,395 | 16,388 | 24.0 |
+| 2014 | 335,415 | 198,643 | 82,483 | 82,458 | 24.6 |
+| 2015 | 523,560 | 292,436 | 126,689 | 125,827 | 24.0 |
+| 2016 | 506,555 | 294,373 | 128,480 | 128,451 | 25.4 |
+| 2017 | 456,731 | 302,341 | 125,829 | 125,760 | 27.5 |
+| 2018 | 654,639 | 422,279 | 181,365 | 181,262 | 27.7 |
+| 2019 | 640,422 | 430,406 | 200,386 | 199,324 | 31.1 |
+| 2020 | 351,832 | 271,827 | 113,472 | 113,186 | 32.2 |
+| 2021 | 181,623 | 141,916 | 72,127 | 72,125 | 39.7 |
+| 2022 | 280,354 | 226,186 | 103,022 | 103,021 | 36.7 |
+| 2023 | 954,117 | 373,733 | 140,094 | 140,090 | 14.7 |
+| **Total 2014–2023** | **4,885,248** | **2,954,140** | **1,273,947** | **1,271,504** | **26.0** |
 
-- **The output** has 1,244,193 headlines over 3,455 tickers.
-- **Sources:** nasdaq.com 606,733 rows; benzinga.com 310,767; seekingalpha.com 166,276;
-  zacks.com 85,666; gurufocus.com 42,744; investors.com 18,284.
+All counts below are for 2014–2023.
+
+- **The output** has 1,271,504 headlines over 3,502 tickers. The 2013 Q4 rows add 16,388
+  context-only headlines.
+- **Sources:** nasdaq.com 620,355 rows; benzinga.com 316,895; seekingalpha.com 170,284;
+  zacks.com 87,428; gurufocus.com 43,919; investors.com 18,711.
 - **`resolve_universe` exclusions (rows):**
 
   | Reason | Rows |
   |---|---|
-  | Fund or ETF | 769,093 |
-  | No price file | 400,853 |
-  | ADR | 181,663 |
-  | Foreign ordinary shares | 143,305 |
-  | Unclassified name | 116,351 |
+  | Fund or ETF | 773,218 |
+  | No price file | 408,456 |
+  | ADR | 181,709 |
+  | Foreign ordinary shares | 143,550 |
   | Notes | 108,227 |
   | Preferred | 100,892 |
   | MLP units | 57,004 |
   | Warrants | 40,482 |
   | Unresolved | 37,984 |
+  | Bare name, foreign (rule 11.4) | 27,665 |
   | Units | 19,430 |
   | Trust shares | 15,441 |
-  | Non-kept exchange | 882 |
+  | Bare name with REIT, L.P. or Trust (rule 11.3) | 13,535 |
+  | Unclassified name (rule 11.2) | 2,595 |
+  | Non-kept exchange | 888 |
   | Rights | 32 |
 
 - **How kept rows matched (`link_by`):**
 
   | Matcher | Rows | Share |
   |---|---|---|
-  | name | 602,399 | 48.4% |
-  | ticker | 330,048 | 26.5% |
-  | bare_ticker | 226,204 | 18.2% |
-  | first_word | 85,542 | 6.9% |
+  | name | 619,827 | 48.7% |
+  | ticker | 336,229 | 26.4% |
+  | bare_ticker | 230,189 | 18.1% |
+  | first_word | 85,259 | 6.7% |
 
 - **Tags:**
-  - list-style headlines: 104,778 (8.4%);
-  - price-move headlines: 100,382 (8.1%) — single_move 49,148, technical 27,875, list 13,243,
-    new_high_low 10,116.
-- **No price file.** 1,422 common-stock tickers with news have no FNSPID price file (400,853
-  rows). They include:
+  - list-style headlines: 106,074 (8.3%);
+  - price-move headlines: 102,452 (8.1%) — single_move 50,006, technical 28,562, list 13,427,
+    new_high_low 10,457.
+- **No price file.** In the first run, 1,422 common-stock tickers with news had no FNSPID price
+  file (400,853 rows). They include:
   - firms no longer listed (YHOO, TWX, AET, WFM, BHI);
   - current large caps (VZ, SNAP, SPG, WMB).
 
-  Only 14.8% of these tickers appear in today's directory.
-- **Unclassified names.** 86,922 of the rows typed "other" on NYSE, NYSE American or Nasdaq carry
-  a bare company name with no share description and no foreign legal form. Examples are AT&T
-  Inc., Visa Inc., Foot Locker, Inc., AMETEK, Inc. and XPO Logistics, Inc. The other 27,696 rows
-  carry a foreign legal form (Taiwan Semiconductor … Ltd., Total S.A., Equinor ASA).
+  Only 14.8% of these tickers appear in today's directory. With bare names typed, the gap is
+  408,456 rows. These firms are dropped (ADR-018).
+- **Bare names (rule 11, ADR-017).** Before ADR-017, 118,448 resolved rows (2013 Q4 to 2023)
+  carried a name that rules 1–10 could not type. Rule 11 now types them as follows:
+
+  | Type | Rows | On a kept exchange with a price file |
+  |---|---|---|
+  | common | 69,258 | 61,318 |
+  | foreign | 28,243 | 21,821 |
+  | REIT, L.P. or Trust | 13,618 | 12,040 |
+  | fund | 4,382 | 2,652 |
+  | other | 2,620 | 560 |
+  | ordinary shares or ADR (rule-9 and rule-4 fixes) | 327 | 278 |
+
+  Common examples: AT&T, Visa, Foot Locker, Advance Auto Parts, AMETEK, XPO Logistics.
 
 ### Prices: `Stock_price/full_history.zip`
 

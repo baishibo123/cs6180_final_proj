@@ -24,6 +24,14 @@ from pipeline.pit_directory import PitDirectory, classify_security, core_name, s
     ("The Goldman Sachs Group, Inc. Common Stock", "Goldman Sachs"),
     ("Coca-Cola Company (The) Common Stock", "Coca-Cola"),
     ("Procter & Gamble Company (The) Common Stock", "Procter & Gamble"),
+    # Bare directory names (rule 11): trailing tags and repeated names
+    ("AT&T Inc.", "AT&T"),
+    ("Advance Auto Parts Inc Advance Auto Parts Inc W/I", "Advance Auto Parts"),
+    ("Rosetta Stone Rosetta Stone, Inc.", "Rosetta Stone"),
+    ("Eastman Kodak Company Common New", "Eastman Kodak"),
+    ("Ovintiv Inc. (DE)", "Ovintiv"),
+    ("Acuity Brands Inc (Holding Company)", "Acuity Brands"),
+    ("American Tower Corporation (REIT) Common Stock", "American Tower"),
 ])
 def test_core_name(name, expected):
     assert core_name(name) == expected
@@ -49,6 +57,32 @@ def test_core_name(name, expected):
     ("NASDAQ TEST STOCK", False, "test"),
     ("SPDR S&P 500 ETF Trust", True, "fund"),
     ("Agilent Technologies, Inc. Common Stock", False, "common"),
+    ("Pentair, Ltd. Registered Share", False, "ordinary_shares"),
+    ("Corpbanca Sponsored Reg S GDR representing Common (Chile)", False, "adr"),
+    # Rule 11: bare names (ADR-017)
+    ("AT&T Inc.", False, "common"),
+    ("Visa Inc.", False, "common"),
+    ("Janus Capital Group, Inc. Cmn Stk", False, "common"),
+    ("Ovintiv Inc. (DE)", False, "common"),
+    ("Limited Brands, Inc.", False, "common"),
+    ("Taiwan Semiconductor Manufacturing Company Ltd.", False, "foreign_name"),
+    ("Total S.A.", False, "foreign_name"),
+    ("Natuzzi, S.p.A.", False, "foreign_name"),
+    ("Equinor ASA", False, "foreign_name"),
+    ("Mobile TeleSystems PJSC", False, "foreign_name"),
+    ("Allied World Assurance Company Holdings, AG (Switzerland)", False, "foreign_name"),
+    ("Vermilion Energy Inc. Common (Canada)", False, "foreign_name"),
+    ("ARMOUR Residential REIT, Inc.", False, "reit_lp_trust"),
+    ("Brookfield Renewable Partners L.P.", False, "reit_lp_trust"),
+    ("Crestwood Equity Partners LP", False, "reit_lp_trust"),
+    ("BlackRock Municipal Income Trust", False, "reit_lp_trust"),
+    ("PowerShares S&P SmallCap Financials Portfolio", False, "fund"),
+    ("ProShares UltraPro QQQ", False, "fund"),
+    ("Credit Suisse X-Links Gold Shares Covered Call ETNs due February 2, 2033", False, "fund"),
+    ("Extended Stay America, Inc. - Paired Shares", False, "other"),
+    ("Comcast Holdings ZONES", False, "other"),
+    ("Telephone and Data Systems, Inc. Sr Nt", False, "other"),
+    ("Tennessee Valley Authority", False, "other"),
 ])
 def test_classify_security(name, is_etf, expected):
     assert classify_security(name, is_etf) == expected

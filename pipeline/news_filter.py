@@ -6,7 +6,10 @@ Implements docs/cleaning-standard.md (ADR-011, ADR-012, ADR-014, ADR-015):
 Usage (from the project root, so that the `pipeline` package is importable):
   .venv/bin/python -m pipeline.news_filter --news data/fnspid/nasdaq_exteral_data.csv \
       --directories data/reference data/reference/wayback --price-tickers data/fnspid/price_tickers.txt \
-      --years 2014 2023 --out data/processed
+      --start 2013-10-01 --end 2023-12-31 --out data/processed
+
+Rows dated 2013-10-01 to 2013-12-31 are context for the early-2014 context arm only and are never scored
+(ADR-005 amendment of 2026-12-02); scoring starts in 2014, the first year with a vintage y-1.
 """
 from __future__ import annotations
 
@@ -99,14 +102,14 @@ def price_move_kind(title: str) -> str:
     return next((kind for kind, rx in _PRICE_MOVE_RE if rx.search(low)), "none")
 
 
-def load_news(path: Path, first_year: int, last_year: int) -> pd.DataFrame:
-    """Ticker-tagged rows of the given years, with a calendar date and a normalized ticker key."""
-    years = {str(y) for y in range(first_year, last_year + 1)}
+def load_news(path: Path, start: str, end: str) -> pd.DataFrame:
+    """Ticker-tagged rows dated start..end (ISO dates, inclusive), with a date and a normalized ticker key."""
     parts = []
     for chunk in pd.read_csv(path, usecols=["Date", "Article_title", "Stock_symbol", "Url"], dtype=str,
                              chunksize=1_000_000):
         chunk = chunk.dropna(subset=["Date", "Stock_symbol", "Article_title"])
-        chunk = chunk[chunk["Date"].str[:4].isin(years)]
+        day = chunk["Date"].str[:10]
+        chunk = chunk[(day >= start) & (day <= end)]
         parts.append(chunk)
     df = pd.concat(parts, ignore_index=True)
     out = pd.DataFrame({
@@ -181,12 +184,12 @@ def funnel_report(raw: pd.DataFrame, reasons: pd.DataFrame, universe: pd.DataFra
     return rep
 
 
-def run(news: Path, directories: list[Path], price_tickers_path: Path, first_year: int, last_year: int,
+def run(news: Path, directories: list[Path], price_tickers_path: Path, start: str, end: str,
         out_dir: Path) -> pd.DataFrame:
     pit = PitDirectory.from_dirs(*directories)
     price_tickers = {symbol_key(line) for line in price_tickers_path.read_text().splitlines()
                      if line.strip() and not line.startswith("#")}
-    raw = load_news(news, first_year, last_year)
+    raw = load_news(news, start, end)
     universe, reasons = resolve_universe(raw, pit, price_tickers)
     linked = check_link(universe, pit.first_word_counts())
     final = tag_price_move(drop_row_duplicates(linked))
@@ -195,9 +198,9 @@ def run(news: Path, directories: list[Path], price_tickers_path: Path, first_yea
     out_dir.mkdir(parents=True, exist_ok=True)
     cols = ["date", "year", "ticker", "company", "security_name", "listing_gap_years", "headline", "url", "host",
             "link_by", "is_list_headline", "price_move_kind"]
-    final[cols].sort_values(["date", "ticker"]).to_parquet(out_dir / f"headlines_{first_year}_{last_year}.parquet",
-                                                           index=False)
-    report.to_csv(out_dir / f"funnel_{first_year}_{last_year}.csv")
+    span = f"{start.replace('-', '')}_{end.replace('-', '')}"
+    final[cols].sort_values(["date", "ticker"]).to_parquet(out_dir / f"headlines_{span}.parquet", index=False)
+    report.to_csv(out_dir / f"funnel_{span}.csv")
     return report
 
 
@@ -206,10 +209,11 @@ def main() -> None:
     p.add_argument("--news", type=Path, required=True)
     p.add_argument("--directories", type=Path, nargs="+", required=True)
     p.add_argument("--price-tickers", type=Path, required=True)
-    p.add_argument("--years", type=int, nargs=2, metavar=("FIRST", "LAST"), default=(2014, 2023))
+    p.add_argument("--start", default="2013-10-01", help="first news date, YYYY-MM-DD")
+    p.add_argument("--end", default="2023-12-31", help="last news date, YYYY-MM-DD")
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
-    report = run(a.news, a.directories, a.price_tickers, a.years[0], a.years[1], a.out)
+    report = run(a.news, a.directories, a.price_tickers, a.start, a.end, a.out)
     pd.set_option("display.width", 250)
     print(report.to_string())
 

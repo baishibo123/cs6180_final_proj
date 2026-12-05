@@ -363,3 +363,47 @@ Each kept row records `link_by`: ticker, name, first_word, or bare_ticker. Title
 - same-day items: excluded.
 
 Still open here: the "first 5" threshold and de-duplication of the pool.
+
+---
+
+## ADR-017: Bare directory names count as common stock unless they look foreign or name a REIT, partnership or trust
+
+**Decided (2026-12-05):** This refines ADR-012's last typing rule, which sent every name without a share description to "other" (`cleaning-standard.md` §3.1, rule 11).
+- **The problem.** Some NYSE common stocks appear in every snapshot under a bare company name ("AT&T Inc.", "Visa Inc.", "Foot Locker, Inc."). Under ADR-012 they were excluded.
+- **Not a bare name.** A name that still describes a security or a fund keeps a non-common type:
+  - ETN families, "Portfolio", "Index", "Tracking Stock" → fund;
+  - "%", "due", "Series", "Securities", "Certificates", "Shares", "Pfd", "Nt", "ZONES", "Authority" → other.
+- **REIT, partnership or trust.** A bare name with "REIT", "L.P."/"LP" or "Trust" is excluded.
+- **Looks foreign.** A bare name with a foreign legal form after its first word (Ltd., Limited, plc, S.A., N.V., AG, ASA, S.p.A., PJSC, Tbk …) or a country tag ("(Canada)") is excluded as foreign.
+- **Otherwise common.** Every other bare name is common stock.
+- **Small fixes made at the same time:**
+  - "ETNs" in the plural counts as a fund;
+  - "GDR" counts as an ADR;
+  - "Registered Share" in the singular counts as foreign ordinary shares.
+- **Name cleaning.** Bare names carry tags after the company name ("New", "W/I", "Common", "Cmn Stk", "(DE)", "(REIT)"), and some repeat the name ("Rosetta Stone Rosetta Stone, Inc."). `core_name` strips the tags and the repeat, so `check_link` can match the name.
+
+**Alternatives:**
+- Keep ADR-012's rule. It drops AT&T, Visa and about 90 other firms with news, for no economic reason.
+- Type every bare name as common, foreign ones included. That would add ADRs listed under a bare name (Taiwan Semiconductor, Total, Equinor).
+
+**Why:** A listing with only a company name is, in most cases, the issuer's ordinary common stock. The markers excluded here are the ones a name can still show: the issuer is foreign, or it is a REIT, partnership or trust.
+
+**Known limitation:**
+- A name cannot reveal every foreign issuer, REIT or closed-end fund. Examples are Franco-Nevada, Orange (an ADR), Two Harbors and Saratoga Investment (`critiques.md` 4.17).
+- Rule 10 still keeps "Common Stock" names that carry a foreign legal form or "REIT" (Schlumberger N.V., Novartis AG). Rule 11 excludes the same markers. Whether to apply them to all names is open.
+
+---
+
+## ADR-018: Firms without a FNSPID price file are dropped, and the bias is reported
+
+**Decided (2026-12-05, user):**
+- **The gap.** 1,422 common-stock tickers with news have no FNSPID price file. That is about 400,000 universe rows. Most of these firms are delisted (YHOO, TWX, AET), but some large firms are still listed (VZ, SNAP, SPG).
+- **The decision.** These firms are dropped. No other price source is added.
+- **Reporting.** The report states the bias openly as a limitation.
+
+**Alternatives:**
+- IBKR: it has no delisted stocks.
+- Stooq or Tiingo: coverage of delisted names would have to be tested first.
+- WRDS/CRSP through the university library: access is uncertain.
+
+**Why:** The bias is real: the sample leans toward survivors, and the gap also removes some firms for no economic reason. It is acceptable next to the size of the remaining sample (`verified-facts.md` §3).

@@ -301,6 +301,15 @@ listed today; examples are YHOO, TWX and AET. A few current large caps are missi
 them VZ, SNAP and SPG. Using only the bundled prices therefore drops delisted firms
 (survivorship) and leaves arbitrary gaps.
 
+*Decision (2026-12-05, ADR-018).* We use only the bundled prices. These tickers are dropped, and
+no other price source is added. The report states the bias as a limitation:
+
+- most dropped tickers are delisted, so the sample leans toward survivors;
+- the gap also removes some large firms that are still listed, for no economic reason.
+
+The dropped rows are a minority of the news (about 400,000 rows before `check_link`), and the
+sample keeps about 1.27 million headlines.
+
 **4.13 FNSPID's "UTC" timestamps are not UTC.** [checked]
 
 - **Benzinga** timestamps are a fixed UTC−8 clock. Of 607 articles whose publication window is
@@ -336,6 +345,31 @@ limitation] Exchange listings name a security "Common Stock" whether or not the 
 (CRSP 18) or incorporated abroad (CRSP 12). Our universe therefore includes some securities the
 paper's filter would drop.
 
+*Bare names (ADR-017).* Some NYSE common stocks appear in every snapshot under a bare company
+name ("AT&T Inc.", "Visa Inc."). They are now typed common unless the name carries:
+
+- a foreign legal form or a country tag ("Total S.A.", "(Canada)");
+- "REIT", "L.P." or "Trust".
+
+The name still cannot reveal everything. Among the 61,318 universe rows typed common this way
+(before `check_link`), the misses include:
+
+- foreign issuers without a legal form, about 7,900 rows: Canadian miners such as Franco-Nevada
+  and Novagold, and ADRs listed under a bare name such as Orange, Buenaventura and KB Financial;
+- REITs without "REIT" in the name, about 3,200 rows: Two Harbors, MFA Financial;
+- closed-end funds and BDCs, about 400 rows: Saratoga Investment, Adams Express.
+
+*Rule 10 and rule 11 treat foreign issuers differently.* Rule 10 keeps any name that says "Common
+Stock", even when the name also carries a foreign legal form. Among the rows kept by the first
+full run, those include:
+
+- 54,940 rows (189 names) with a foreign legal form: Schlumberger N.V., Novartis AG, GlaxoSmithKline
+  PLC;
+- 3,057 rows with "REIT";
+- 2,431 rows with "L.P.".
+
+Rule 11 excludes the same markers when the name is bare. The two rules are not yet consistent.
+
 **4.18 Security identity is resolved point in time, not tracked across time.** [position; known
 limitation, caused by data access]
 
@@ -347,8 +381,9 @@ known residual errors:
 - **Recycling inside a gap.** A symbol delisted and reissued between two snapshots can be matched
   to the wrong holder. The largest gap is NYSE in 2014–2016, where the nearest snapshot is up to
   about 3 years away.
-- **Names that cannot be typed.** About 2.8% of rows carry security names the type rules cannot
-  classify.
+- **Names that cannot be typed.** Before ADR-017, about 2.8% of rows carried security names the
+  type rules could not classify. With the bare-name rule the share is 0.05% (2,595 rows in
+  2014–2023).
 - **Unresolved symbols.** Fewer than 1% of rows per year match no snapshot. They are dropped.
 - **Merged cross-time aggregates.** Per-ticker statistics that span years (articles per ticker,
   firm-level grouping) can merge two firms that shared a recycled symbol.

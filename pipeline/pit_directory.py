@@ -17,28 +17,49 @@ import pandas as pd
 FILE_RE = re.compile(r"(nasdaqlisted|otherlisted)_(\d{8})\d*\.txt")
 KEEP_EXCHANGES = {"Q", "N", "A"}  # Nasdaq (every nasdaqlisted row), NYSE, NYSE American
 
-# Ordered rules: the first match wins. Patterns run on the lower-cased security name.
+# Rules 1-10 of cleaning-standard §3.1, tried in order; the first match wins.
+# Patterns run on the lower-cased security name.
 TYPE_RULES = [
     ("test", r"test stock|test security|nasdaq test"),
     ("warrant", r"\bwarrants?\b"),
     ("right", r"\brights?\b"),
     ("preferred", r"\bpreferred\b|\bpreference\b"),
-    ("adr", r"american depositar|american depositor|\bads\b|\badr\b"),  # "Depositary" and "Depository"
+    ("adr", r"american depositar|american depositor|\bads\b|\badr\b|\bgdrs?\b"),  # "Depositary" and "Depository"
     ("preferred", r"depositar|depositor"),
     ("note_or_bond", r"\bnotes?\b|\bdebentures?\b|\bbonds?\b"),
-    ("fund", r"\betf\b|\betn\b|index fund|\bfund\b|exchange.traded|business development"),
+    ("fund", r"\betfs?\b|\betns?\b|index fund|\bfund\b|exchange.traded|business development"),
     ("mlp_units", r"common units|limited partner"),
     ("unit", r"\bunits?\b"),
     ("trust_shares", r"beneficial interest"),
-    ("ordinary_shares", r"ordinary shares?|registered shares|registry shares|subordinate voting"),
+    ("ordinary_shares", r"ordinary shares?|registered shares?|registry shares|subordinate voting"),
     ("common", r"comm?m?o?n\s+st(?:oc|co)k|commn stock|common shares?|\bclass [a-z]\b|capital stock"),
 ]
+# A foreign legal form after the first word ("Total S.A.", "Equinor ASA"), or a country tag ("(Canada)").
+FOREIGN_NAME = (
+    r"(?<=\s)(?:ltd|limited|plc|p\.l\.c|s\.\s?a|sa|s\.\s?p\.\s?a|spa|n\.\s?v|nv|ag|se|asa|a/s|ab|oyj|pjsc|ojsc|tbk|bhd"
+    r"|pty|b\.\s?v|gmbh|kgaa|s\.a\.b|sab|aktiengesellschaft)\.?(?![\w./])"
+    r"|\((?:canada|ireland|switzerland|netherlands|chile|bermuda|cayman islands|united kingdom|uk|israel|bahamas"
+    r"|panama|liberia|marshall islands|jersey|guernsey|luxembourg|singapore|hong kong|china|mexico|brazil|greece)\)")
+# Rule 11 (ADR-017): no share description matched. A name that still describes a security or a fund is not a
+# bare company name; a bare name is common stock unless it names a REIT, partnership or trust, or looks foreign.
+BARE_NAME_RULES = [
+    ("fund", r"\betns?\b|indexetn|\bindex\b|linked to|\bportfolio\b|powershares|proshares|\bipath\b|tracking stock"),
+    ("other", r"%|\bdue\b|\bseries\b|\bsecurities\b|\bsecs?\b|\bcertificates?\b|\bcerts?\b|\bctfs?\b|\breceipts?\b"
+              r"|\bshares?\b|\bpfd\b|\bnts?\b|\bbds\b|\bperp|\bzones\b|\binterests?\b|\bauthority\b"),
+    ("reit_lp_trust", r"\breits?\b|\btrust\b|\bl\.\s?p\.|\blp\b|limited partnership"),
+    ("foreign_name", FOREIGN_NAME),
+]
+_RULES = [(label, re.compile(pat)) for label, pat in TYPE_RULES + BARE_NAME_RULES]
 SHARE_DESC = re.compile(
     r"\s+(?:class [a-z]\s+)?(?:new\s+)?(?:comm?m?o?n\s+st(?:oc|co)k|commn stock|common shares?|capital stock)\b.*$",
     re.I)
 LEGAL_SUFFIX = re.compile(
     r"(?:,?\s+(?:inc\.?|incorporated|corporation|corp\.?|company|co\.?|ltd\.?|limited|plc|n\.v\.|s\.a\.|l\.p\.|llc"
     r"|holdings?|group))+$", re.I)
+# Tags that bare directory names carry after the company name.
+TRAILING_TAGS = re.compile(
+    r"(?:\s+(?:new|\(new\)|w/i|common(?:\s+st(?:k|ick))?|cmn\s+stk|com|\(de\)|\(holding company\)|\(reit\)))+\s*$",
+    re.I)
 
 
 def symbol_key(symbol: str) -> str:
@@ -51,13 +72,28 @@ def classify_security(name: str, is_etf: bool) -> str:
     if is_etf:
         return "fund"
     low = name.lower()
-    return next((label for label, pat in TYPE_RULES if re.search(pat, low)), "other")
+    return next((label for label, rx in _RULES if rx.search(low)), "common")  # no rule matched: a bare name
+
+
+def _without_legal_suffix(name: str) -> str:
+    return LEGAL_SUFFIX.sub("", name.strip(" ,.")).strip(" ,.")
+
+
+def _dedouble(name: str) -> str:
+    """'Rosetta Stone Rosetta Stone, Inc.' -> 'Rosetta Stone': some directory names repeat the company name."""
+    words = name.split()
+    for i in range(1, len(words)):
+        left = " ".join(words[:i])
+        if _without_legal_suffix(left).lower() == _without_legal_suffix(" ".join(words[i:])).lower():
+            return left
+    return name
 
 
 def core_name(security_name: str) -> str:
     """'Merck & Co., Inc. Common Stock' -> 'Merck'; 'Apple Inc. - Common Stock' -> 'Apple'."""
     n = re.split(r"\s+-\s+", security_name)[0]
     n = SHARE_DESC.sub("", n)
+    n = _dedouble(TRAILING_TAGS.sub("", n).strip())
     n = re.sub(r"\s*\(the\)\s*$", "", n.strip(), flags=re.I)
     n = re.sub(r"^the\s+", "", n, flags=re.I)  # "The Goldman Sachs Group, Inc." -> "Goldman Sachs Group, Inc."
     n = LEGAL_SUFFIX.sub("", n)
