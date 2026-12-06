@@ -112,6 +112,34 @@ Accepted pipeline shape: `fnspid_news → news_filter → [vintage_router → sc
 
 *Note (main session, 2026-12-02):* Two more points stay open; the amendment above does not address them. One is the precondition above: context must not derail the 1.3B model. The other is de-duplication of the candidate pool (ADR-016).
 
+*Note (2026-12-05):* ADR-016 settles de-duplication and the rule: the top 5 by score, with no threshold. Only the precondition stays open.
+
+**Amendment (2026-12-05, user): the precondition is met, and the arm uses layout B.** Measured on 300 random 2014 headlines with vintage 2013 (`verified-facts.md` §7):
+- **Not derailed.** Label mass stays at 0.99 or above, and scores keep the no-context ranking (Spearman ≥ 0.91). Reversing the order of the five items changes little: 6.7–8.7% of labels flip.
+- **Sensitive to added text.** Five unrelated headlines move scores by about three quarters as much as the item's own context (mean |Δs| 0.108 against 0.142 in layout B). Most of the movement in a single score is therefore a reaction to added text. This shapes what the arm is compared against, which is decided together with the context-arm requests.
+- **Layout B.** The prompt opens with "Earlier news:" and one line per context item, oldest first, then "Headline: …", and ends with the question.
+  - The alternative was layout A: the same context block placed in front of the unchanged replication prompt.
+  - Under unrelated context, B moves less than A: 13.0% against 14.7% of labels flip, and mean |Δs| is 0.108 against 0.128.
+  - B also separates the item's own context from unrelated context more: TV 0.096 against 0.069.
+  - B's no-context version differs from the replication prompt (TV 0.106, 16.7% of labels flip), so the arm is not compared directly with the main run's scores.
+
+**Amendment (2026-12-05, user): the arm scores three conditions, in one bundle and one session.** Every condition uses layout B and vintage y−1, and every row of 2014–2023 is scored in each:
+- **`ctx_none`**: no context block.
+- **`ctx_top5`**: the row's five context items (ADR-016).
+- **`ctx_placebo`**: unrelated headlines, as many as the row's `ctx_top5` has.
+  - They come from the same pool [d − 92, d), so nothing is from after d.
+  - They are other tickers' headlines, none of them among the row's 20 candidates, oldest first.
+  - They are drawn with a seed per (date, text, ticker), so the draw is reproducible and equal prompts stay equal.
+
+What each comparison answers:
+- `ctx_top5` against `ctx_placebo`: whether relevant content matters once the amount of added text is held equal.
+- `ctx_top5` against `ctx_none`: the total effect of adding context.
+- `ctx_placebo` against `ctx_none`: the effect of added text alone.
+
+Scale: about 570M tokens (73M + 250M + 248M), 4.3 times the main bundle. Projected cost on G4 (`colab.md`): about 13 CU and 1.7 h in bf16, or 56 CU and 6.3 h in fp32.
+
+Alternative: drop the placebo and score about 323M tokens. Rejected, because the precondition shows that added text alone moves scores by about three quarters as much as context does, so without a placebo a context effect could not be told apart from a reaction to added text.
+
 ---
 
 ## ADR-006: Lay the results out instead of collapsing them into a regression coefficient
@@ -209,6 +237,24 @@ Accepted pipeline shape: `fnspid_news → news_filter → [vintage_router → sc
   - fp32.
 
 **Revisit when:** we design the scorer, after the cleaning standard (ADR-008).
+
+**Amendment (2026-12-05, user): prompt and labels decided; numerics still open.**
+- **Prompt.** The DatedGPT paper's prompt, inside the model's chat template (`<s>[INST] … [/INST]`). It takes the point-in-time company name (`cleaning-standard.md` §3.2) and the FNSPID title verbatim.
+- **Labels.** good / bad / neutral. Each is one token (`▁good` 1781, `▁bad` 4319, `▁neutral` 21104), read at the position after `[/INST]` from the log-softmax over the full vocabulary.
+- **Stored per prompt.** Colab stores raw log-probabilities only:
+  - five candidate tokens: the three labels plus `▁Good` and `▁Bad`;
+  - the top 10 next tokens.
+
+  On the Mac, `collect_scores` adds `label_mass`, the probability the three labels hold together. No score is derived yet (ADR-003).
+- **Numerics: still open.** They are decided from the Colab measurement session (`colab.md` §4), which measures fp32, fp16 and bf16 on the target GPU:
+  - the golden comparison;
+  - the batch-layout difference;
+  - throughput and the projected compute-unit cost.
+
+**Why:**
+- **Prompt.** DatedGPT follows it: 0.999 of the next-token mass falls on its labels, against 0.001 with the paper's prompt (amendment above).
+- **Labels.** Each label is one token, so its first-token log-probability is the full label's log-probability. On 64 headlines, the two scorings correlated at 1.0000 (`verified-facts.md` §4).
+- **Numerics.** The spike measured batching noise in label probability (bf16 0.031, fp16 0.006, fp32 0). That noise has to be weighed against cost on the GPU that runs the job, which has not been measured yet.
 
 ---
 
@@ -338,9 +384,9 @@ Each kept row records `link_by`: ticker, name, first_word, or bare_ticker. Title
 
 ---
 
-## ADR-016 · OPEN: Context-arm mechanics: relevance measure, candidate pool, duplicates, "first 5"
+## ADR-016: Context-arm mechanics: relevance measure, candidate pool, duplicates, "first 5"
 
-**Status:** OPEN. Nothing is implemented yet. The context arm is designed after the scorer (ADR-010).
+**Status:** Settled on 2026-12-05 by the amendments below; OPEN until then.
 
 **Problem:** ADR-005 fixes the principle: relevance-selected earlier news of the same year, top 5 or first 5, scored with vintage y−1. The mechanics are still open.
 
@@ -363,3 +409,124 @@ Each kept row records `link_by`: ticker, name, first_word, or bare_ticker. Title
 - same-day items: excluded.
 
 Still open here: the "first 5" threshold and de-duplication of the pool.
+
+**Amendment (2026-12-05, user): the pool is de-duplicated, the item's own text is excluded, and 20 candidates are kept.**
+- **One pool entry per normalized text.** Headlines are compared as lower-case letter/digit tokens, so case and punctuation do not matter. The pool keeps the earliest copy of each text in the window (by date, then `row_id`). IDF and the average headline length come from this de-duplicated pool.
+  - Measured on the pools of the 1st of each month, 2014–2023: 30,639 items on average, of which 11.9% (6.6–20.5% by month) repeat an earlier text. About 1,541 texts per pool appear under two or more tickers.
+  - Without it, one reprinted story could take several of the five slots.
+  - URLs add nothing: rows that share a URL always share the normalized headline.
+  - Rows in the headline table are untouched (ADR-004).
+- **A candidate with the item's own text is excluded.** 3.7% of items have an identical earlier copy in their pool. It would always rank first and adds nothing beyond the headline itself, so the arm would measure repetition rather than context.
+- **The top 20 candidates per item are kept, with date and score,** so the "first 5" rule can be chosen from text checks without ranking again.
+- **BM25 details.** k1 = 1.2 and b = 0.75 are the usual defaults; headlines are short and of similar length, so they barely move the ranking. IDF is ln(1 + (N − n + 0.5)/(n + 0.5)), which is never negative, so a shared word never lowers a score. Each query word counts once. Equal scores go to the earlier candidate.
+
+Still open here: the rule, top 5 by score or the first 5 above a threshold, and that threshold.
+
+**Amendment (2026-12-05, user): the pool stays across all firms.** The first full run (`verified-facts.md` §6) found that only 29.4% of top-5 candidates concern the item's firm. Another 19.8% are other firms' headlines of the same template ("ABM Industries Enters Oversold Territory" → "Hasbro Enters Oversold Territory"), and BM25 scores do not separate them from related candidates. Restricting candidates to the item's own firm, by ticker tag, was proposed and rejected. It would also drop related news of other firms, such as Novavax's Ebola vaccine trial as context for Merck's Ebola vaccine headline.
+**Amendment (2026-12-05, user): the five context items are the top 5 by score, with no threshold.** "The first 5 relevant items to emerge" needs a threshold that separates related candidates from unrelated ones, and BM25 scores do not separate them (`verified-facts.md` §6):
+- template matches score 22–35 in the examples there;
+- the related Ebola candidate scores 29.4;
+- the median scores at ranks 1 and 5 are 27.5 and 21.8.
+
+1,224,844 items get five context items, 18 get one to four, and one gets none. Template matches stay in. The precondition in ADR-005 tests whether they derail the model, using each item's actual five.
+
+---
+
+## ADR-017: Bare directory names count as common stock unless they look foreign or name a REIT, partnership or trust
+
+**Decided (2026-12-05):** This refines ADR-012's last typing rule, which sent every name without a share description to "other" (`cleaning-standard.md` §3.1, rule 11).
+- **The problem.** Some NYSE common stocks appear in every snapshot under a bare company name ("AT&T Inc.", "Visa Inc.", "Foot Locker, Inc."). Under ADR-012 they were excluded.
+- **Not a bare name.** A name that still describes a security or a fund keeps a non-common type:
+  - ETN families, "Portfolio", "Index", "Tracking Stock" → fund;
+  - "%", "due", "Series", "Securities", "Certificates", "Shares", "Pfd", "Nt", "ZONES", "Authority" → other.
+- **REIT, partnership or trust.** A bare name with "REIT", "L.P."/"LP" or "Trust" is excluded.
+- **Looks foreign.** A bare name with a foreign legal form after its first word (Ltd., Limited, plc, S.A., N.V., AG, ASA, S.p.A., PJSC, Tbk …) or a country tag ("(Canada)") is excluded as foreign.
+- **Otherwise common.** Every other bare name is common stock.
+- **Small fixes made at the same time:**
+  - "ETNs" in the plural counts as a fund;
+  - "GDR" counts as an ADR;
+  - "Registered Share" in the singular counts as foreign ordinary shares.
+- **Name cleaning.** Bare names carry tags after the company name ("New", "W/I", "Common", "Cmn Stk", "(DE)", "(REIT)"), and some repeat the name ("Rosetta Stone Rosetta Stone, Inc."). `core_name` strips the tags and the repeat, so `check_link` can match the name.
+
+**Alternatives:**
+- Keep ADR-012's rule. It drops AT&T, Visa and about 90 other firms with news, for no economic reason.
+- Type every bare name as common, foreign ones included. That would add ADRs listed under a bare name (Taiwan Semiconductor, Total, Equinor).
+
+**Why:** A listing with only a company name is, in most cases, the issuer's ordinary common stock. The markers excluded here are the ones a name can still show: the issuer is foreign, or it is a REIT, partnership or trust.
+
+**Known limitation:**
+- A name cannot reveal every foreign issuer, REIT or closed-end fund. Examples are Franco-Nevada, Orange (an ADR), Two Harbors and Saratoga Investment (`critiques.md` 4.17).
+- Rule 10 still keeps "Common Stock" names that carry a foreign legal form or "REIT" (Schlumberger N.V., Novartis AG). Rule 11 excludes the same markers. Whether to apply them to all names is open.
+
+**Amendment (2026-12-05, user): the markers apply to every name.**
+- **The rule.** Every name typed common is now checked for the foreign marker (a legal form or a country tag) and for the REIT and L.P. markers, including names that say "Common Stock".
+- **Exceptions.**
+  - "Trust" stays bare-only, because in "Common Stock" names it also marks banks such as Northern Trust.
+  - A "(DE)" tag marks a Delaware issuer and overrides the foreign marker.
+  - "Limited Liability" and "Limited Voting" are not legal forms.
+- **Effect.** 62,720 fewer headlines in 2014–2023, leaving 1,208,784.
+  - Most are ADRs listed as "Common Stock" (Novartis AG, GlaxoSmithKline PLC) and foreign-incorporated issuers (Schlumberger N.V., Marvell Technology Group Ltd.).
+  - The rest are REITs and partnerships that name themselves (American Tower (REIT), Enterprise Products Partners L.P.).
+- **Why.** The paper's universe is CRSP share codes 10/11, which leave out ADRs, foreign-incorporated issuers, REITs and partnerships. With the markers applied everywhere, our universe is closer to that, and a name gets the same type whether or not it says "Common Stock".
+- **Known limitation.**
+  - About 3,000 excluded rows belong to US issuers whose legal name ends in "Ltd." (G-III Apparel Group, Steven Madden, Vector Group, Trimble Navigation).
+  - REITs named "… Trust" whose listing says "Common Stock" stay in the sample.
+
+---
+
+## ADR-018: Firms without a FNSPID price file are dropped, and the bias is reported
+
+**Decided (2026-12-05, user):**
+- **The gap.** 1,422 common-stock tickers with news have no FNSPID price file. That is about 400,000 universe rows. Most of these firms are delisted (YHOO, TWX, AET), but some large firms are still listed (VZ, SNAP, SPG).
+- **The decision.** These firms are dropped. No other price source is added.
+- **Reporting.** The report states the bias openly as a limitation.
+
+**Alternatives:**
+- IBKR: it has no delisted stocks.
+- Stooq or Tiingo: coverage of delisted names would have to be tested first.
+- WRDS/CRSP through the university library: access is uncertain.
+
+**Why:** The bias is real: the sample leans toward survivors, and the gap also removes some firms for no economic reason. It is acceptable next to the size of the remaining sample (`verified-facts.md` §3).
+
+**Amendment (2026-12-05): files that end early.**
+- **What happens.** Many price files stop before the end of the data although the firm kept trading. 2,351 files end on 2020-07-02, among them those of 639 headline tickers (SBUX, MMM, PM).
+- **The rule.** The same policy applies: a headline whose next session has no price gets no return. It is counted, never filled (ADR-019).
+- **Size.** In 2014–2023 this affects 14,193 (ticker, date) pairs, 1.9% of all pairs (`verified-facts.md` §3).
+
+**Amendment (2026-12-05, user): fill missing prices from IBKR.** This replaces "no other price source is added".
+- **Why.** The gaps had grown large enough to affect the experiments (`critiques.md` 4.19).
+- **What.** For 2,057 common-stock tickers whose news lacks FNSPID prices, daily bars came from the IBKR API (TRADES, regular hours, 2013–2023; `scripts/ibkr_fetch_daily.py`, `data/ibkr/`).
+  - Adjustment does not matter: a return uses one session's open and close.
+  - A ticker is used only if IBKR's company name matches our point-in-time name. IBKR resolves today's holder of a symbol; for example, ABX now returns Abacus, not Barrick Gold.
+  - **Tolerated (user):** matching only first words accepts five other firms, of which only AMBR overlaps its news (34 returns priced from Amber International), and rejects some renamed or differently punctuated ones (WEC, VOYA, Macy's, J.M. Smucker).
+  - **OTC contracts are excluded (user, after a first run that accepted them).** The contract's primary exchange must be a US stock exchange (`scripts/ibkr_accept.py`). For a firm that left its exchange, today's contract is its OTC (PINK) listing, and the bars run on into OTC trading after the delisting. For example, SBNY's bar of 2023-07-31 opens at $0.0003 and closes at $0.05. OTC trading is outside the universe of exchange-listed common stock (ADR-011). The rule drops 48 tickers and 1,464 returns, 0.2% of all pairs. The alternative, cutting each OTC history at its delisting date, would need a delisting date for every contract.
+- **How.** FNSPID rows win, and IBKR only adds the sessions FNSPID lacks. Each return row records its `price_source` (ADR-019 amendment).
+- **Result.** 413 tickers were accepted. Kept headlines in 2014–2023 rise from 1,208,784 to 1,224,863, and tickers from 3,312 to 3,380. Pairs without a price fall from 21,241 to 9,036 (`verified-facts.md` §3).
+- **Still missing.** IBKR resolves only symbols that trade today. 1,406 tickers could not be resolved at all, and delisted firms that still trade OTC are excluded by the rule above. That survivorship gap stays (`critiques.md` 4.12c).
+
+---
+
+## ADR-019: `return_join` takes the next session's open-to-close return from FNSPID prices, with tags instead of drops
+
+**Decided (2026-12-05, user):**
+- **Window.** A headline dated d gets the return from the open to the close of the first trading session strictly after d (ADR-006). News from weekends and holidays rolls to the next session.
+- **Calendar.** Trading sessions are the dates in SPY's price file. For 2014–2023 they match the NYSE calendar.
+- **Prices.** The return uses the session's `open` and `close`. Both are split-adjusted on one basis, so a split cannot distort a session's return. `adj close` is never used: paired with `open`, it would count dividends as losses.
+- **Market.** SPY's open-to-close return in the same session is stored on every row. Whether to market-adjust is decided at presentation (ADR-006).
+- **Tags, not drops.**
+  - `price_status` records whether the session has a usable price:
+    - `no_price`: no row for that session (halted, delisted, or a gap in the file);
+    - `no_trade`: zero volume;
+    - `bad_price`: open or close ≤ 0.
+  - Only `ok` rows carry a return.
+  - `low_price` (open below $5) and `extreme_move` (|return| above 50%) are tagged on `ok` rows.
+- **Output.** One row per (ticker, news date), `returns_<span>.parquet`, joined to scores on (ticker, date).
+
+**Alternatives:**
+- An exchange-calendar package instead of SPY's dates. That adds a dependency, and SPY's dates already match the calendar.
+- Dropping low-price or extreme-move rows. They are tagged instead, as ADR-011 does for headlines.
+- Filling missing prices from another source. ADR-018 rules this out.
+
+**Why:** The window is fixed by ADR-006, and this is the most direct way to measure it with the data we have. Tags keep every row visible, so results can be shown with and without each group.
+
+**Amendment (2026-12-05): IBKR prices fill the gaps (ADR-018 amendment).** With `--fill data/ibkr`, `return_join` adds IBKR bars for the sessions FNSPID lacks. FNSPID rows win, and every `ok` row records `price_source` (`fnspid` or `ibkr`). The alternative above, "ADR-018 rules this out", no longer holds.
