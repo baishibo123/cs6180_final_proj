@@ -1,6 +1,6 @@
 """Scoring requests and raw scores on the Mac side of the Colab seam (docs/colab.md §1-2).
 
-build_requests  routes each headline row to its vintages (ADR-002), renders the DatedGPT prompt (ADR-010),
+build_requests  routes each headline row to vintages y-1, y and 2024 (ADR-002), renders the DatedGPT prompt (ADR-010),
                 tokenizes it once, since one tokenizer serves every vintage (colab.md A18), and keeps one
                 request per (vintage, token sequence).
 build_context_requests  does the same for the context arm (ADR-005 amendments): every row rendered once per
@@ -148,18 +148,19 @@ def row_ids(headlines: pd.DataFrame) -> pd.Series:
 
 
 def vintage_router(year: pd.Series) -> pd.DataFrame:
-    """(pos, vintage) pairs: news of year y goes to vintage y-1 (lookahead-free) and to EXPOSED_VINTAGE.
+    """(pos, vintage) pairs: news of year y goes to vintage y-1 (lookahead-free), to vintage y (knows year y)
+    and to EXPOSED_VINTAGE (knows every year), as the ADR-002 amendment of 2026-12-05 sets out.
 
     pos is the row's position in `year`. Rows before FIRST_SCORED_YEAR are context only and go nowhere.
     """
     y = year.to_numpy()
     pos = np.flatnonzero(y >= FIRST_SCORED_YEAR)
-    free = y[pos] - 1
-    bad = sorted({int(v) for v in free if v not in VINTAGE_PINS or v >= EXPOSED_VINTAGE})
+    free, own = y[pos] - 1, y[pos]
+    bad = sorted({int(v) for v in own if v - 1 not in VINTAGE_PINS or v not in VINTAGE_PINS or v >= EXPOSED_VINTAGE})
     if bad:
-        raise ValueError(f"no lookahead-free vintage for news years {[v + 1 for v in bad]}")
-    return pd.DataFrame({"pos": np.concatenate([pos, pos]),
-                         "vintage": np.concatenate([free, np.full(len(pos), EXPOSED_VINTAGE)]).astype("int16")})
+        raise ValueError(f"news years {bad} lack vintage y-1 or y below the exposed vintage {EXPOSED_VINTAGE}")
+    return pd.DataFrame({"pos": np.concatenate([pos, pos, pos]),
+                         "vintage": np.concatenate([free, own, np.full(len(pos), EXPOSED_VINTAGE)]).astype("int16")})
 
 
 def render_prompts(company, headline, spec_info: dict) -> list[str]:
@@ -260,7 +261,7 @@ def build_context_requests(headlines: pd.DataFrame, contexts: pd.DataFrame, spec
     h = headlines.reset_index(drop=True)
     rid = _unique_row_ids(h)
     free = vintage_router(h["year"])
-    free = free[free["vintage"] != EXPOSED_VINTAGE]  # the lookahead-free vintage only
+    free = free[free["vintage"].to_numpy() == h["year"].to_numpy()[free["pos"].to_numpy()] - 1]  # vintage y-1 only
     pos, n = free["pos"].to_numpy(), len(CONTEXT_ARMS)
     routes = pd.DataFrame({"row_id": np.tile(rid.to_numpy()[pos], n), "arm": np.repeat(CONTEXT_ARMS, len(pos)),
                            "pos": np.tile(pos, n), "vintage": np.tile(free["vintage"].to_numpy(), n)})
@@ -286,7 +287,10 @@ def collect_scores(run_dir: Path, bundle_dir: Path, rowmap: pd.DataFrame, allow_
 
     run_dir is a run folder as colab.md §5 lays it out: scores/<unit_id>.parquet, accepted only with its
     done/<unit_id>.json marker. Each accepted output must match its marker's sha256 and hold its input unit's
-    prompt keys in the same order, with finite log-probabilities ≤ 0 and the top k in descending order.
+    prompt keys in the same order, less the keys the marker lists as "dropped" (prompts whose fp16 output was not
+    finite, ADR-010), with finite log-probabilities ≤ 0 and the top k in descending order. A row with a dropped
+    prompt in any route is left out of all its routes, so every contrast compares the same rows;
+    attrs["dropped_prompts"] and attrs["dropped_rows"] count what was left out.
     lp_<candidate> is the log-probability of that candidate's token over the full vocabulary, as Colab wrote it;
     label_mass is the probability the labels hold together. With allow_missing, units without a marker are
     skipped and their rows left out.
@@ -295,22 +299,30 @@ def collect_scores(run_dir: Path, bundle_dir: Path, rowmap: pd.DataFrame, allow_
     cands = [c["string"] for c in manifest["spec"]["candidates"]]
     labels = [c["string"] for c in manifest["spec"]["candidates"] if c["label"]]
     k = manifest["spec"]["top_k"]
-    parts = []
+    parts, drops = [], []
     for unit_id, unit in sorted(manifest["units"].items()):
         marker, path = run_dir / "done" / f"{unit_id}.json", run_dir / "scores" / f"{unit_id}.parquet"
         if not marker.exists():
             if allow_missing:
                 continue
             raise FileNotFoundError(f"unit {unit_id} has no done marker in {run_dir}")
-        if sha256_file(path) != json.loads(marker.read_text())["sha256"]:
+        meta = json.loads(marker.read_text())
+        if sha256_file(path) != meta["sha256"]:
             raise ValueError(f"{unit_id}: output sha256 differs from its done marker")
         got = pq.read_table(path)
         if not got.schema.equals(SCORE_SCHEMA):
             raise ValueError(f"{unit_id}: output schema {got.schema} is not the ScoreRow schema")
         want = pq.read_table(bundle_dir / "units" / f"{unit_id}.parquet", columns=["prompt_key"])["prompt_key"]
+        want = want.to_numpy()
+        dropped = np.asarray(meta.get("dropped", []), dtype=np.int64)  # a marker without the field dropped nothing
+        if len(np.unique(dropped)) != len(dropped) or not np.isin(dropped, want).all():
+            raise ValueError(f"{unit_id}: the marker's dropped keys repeat, or are not keys of the input unit")
         keys = got["prompt_key"].to_numpy()
-        if not np.array_equal(keys, want.to_numpy()):
-            raise ValueError(f"{unit_id}: output prompt keys differ from the input unit's, or their order does")
+        if not np.array_equal(keys, want[~np.isin(want, dropped)]):
+            raise ValueError(f"{unit_id}: output prompt keys differ from the input unit's less its dropped keys, "
+                             "or their order does")
+        drops.append(pd.DataFrame({"vintage": np.full(len(dropped), unit["vintage"], dtype=np.int16),
+                                   "prompt_key": dropped}))
         lp = _list_matrix(got["cand_logprob"], len(cands), f"{unit_id} cand_logprob")
         top = _list_matrix(got["top_logprob"], k, f"{unit_id} top_logprob")
         _list_matrix(got["top_id"], k, f"{unit_id} top_id")
@@ -325,8 +337,12 @@ def collect_scores(run_dir: Path, bundle_dir: Path, rowmap: pd.DataFrame, allow_
     if not parts:
         raise FileNotFoundError(f"no unit with a done marker in {run_dir}")
     scores = pd.concat(parts, ignore_index=True)
-    out = rowmap.merge(scores, on=["vintage", "prompt_key"], how="inner", validate="many_to_one")
-    if not allow_missing and len(out) != len(rowmap):
-        raise ValueError(f"{len(rowmap) - len(out)} rows found no score")
+    gone = pd.concat(drops, ignore_index=True)
+    hit = rowmap.merge(gone, on=["vintage", "prompt_key"])["row_id"].unique()
+    kept = rowmap[~rowmap["row_id"].isin(hit)]
+    out = kept.merge(scores, on=["vintage", "prompt_key"], how="inner", validate="many_to_one")
+    if not allow_missing and len(out) != len(kept):
+        raise ValueError(f"{len(kept) - len(out)} rows found no score")
     out["label_mass"] = np.exp(out[[f"lp_{c}" for c in labels]]).sum(axis=1)
+    out.attrs.update(dropped_prompts=len(gone), dropped_rows=len(hit))
     return out

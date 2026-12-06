@@ -41,14 +41,16 @@ def headlines() -> pd.DataFrame:
     return h
 
 
-def test_vintage_router_sends_year_y_to_y_minus_1_and_2024():
+def test_vintage_router_sends_year_y_to_y_minus_1_y_and_2024():
     out = vintage_router(pd.Series([2013, 2014, 2023]))
-    assert sorted(map(tuple, out.to_numpy().tolist())) == [(1, 2013), (1, 2024), (2, 2022), (2, 2024)]
+    assert sorted(map(tuple, out.to_numpy().tolist())) == [
+        (1, 2013), (1, 2014), (1, 2024), (2, 2022), (2, 2023), (2, 2024)]
 
 
 def test_vintage_router_refuses_a_year_without_vintage():
-    with pytest.raises(ValueError):
-        vintage_router(pd.Series([2025]))
+    for year in (2025, 2024):  # 2024 news would make vintage y the exposed vintage itself
+        with pytest.raises(ValueError):
+            vintage_router(pd.Series([year]))
 
 
 def test_prompt_key_is_a_content_hash():
@@ -78,10 +80,11 @@ def test_resolve_spec_reads_label_ids_and_chat_ends(tok):
 def test_build_requests_dedups_per_vintage_and_maps_every_row(tok):
     spec = resolve_spec(DATEDGPT_PROMPT, tok)
     req, rowmap = build_requests(headlines(), spec, tok)
-    assert len(rowmap) == 2 * 4  # four scored rows, two vintages each
-    assert rowmap.groupby("vintage").size().to_dict() == {2013: 2, 2014: 2, 2024: 4}
-    # the Alpha prompt is one sequence, scored by vintages 2013, 2014 and 2024; Beta by 2014 and 2024
-    assert len(req.store) == 2 and len(req.table) == 5
+    assert len(rowmap) == 3 * 4  # four scored rows, three vintages each
+    assert rowmap.groupby("vintage").size().to_dict() == {2013: 2, 2014: 4, 2015: 2, 2024: 4}
+    # the Alpha prompt is one sequence, scored by vintages 2013, 2014, 2015 and 2024; Beta by 2014, 2015 and 2024.
+    # Vintage 2014 scores Alpha once, although it reaches it both as y (2014 rows) and as y-1 (the 2015 row).
+    assert len(req.store) == 2 and len(req.table) == 7
     assert not req.table.duplicated(["vintage", "prompt_key"]).any()
     assert set(map(tuple, rowmap[["vintage", "prompt_key"]].to_numpy().tolist())) == \
         set(map(tuple, req.table[["vintage", "prompt_key"]].to_numpy().tolist()))
@@ -124,7 +127,7 @@ def packed(tmp_path, tok):
 def test_pack_bundle_is_content_addressed_and_passes_its_checks(packed, tok, tmp_path):
     bundle, rowmap, h, req = packed
     sizes = check_bundle(bundle, rowmap, h, tok, MODEL)
-    assert sizes["rows"].to_dict() == {2013: 1, 2014: 2, 2024: 2}
+    assert sizes["rows"].to_dict() == {2013: 1, 2014: 2, 2015: 2, 2024: 2}
     manifest = json.loads((bundle / "manifest.json").read_text())
     assert all(u["rows"] == 1 for u in manifest["units"].values())  # unit_tokens=10 puts each prompt in its own unit
     spec = manifest["spec"]
@@ -181,6 +184,39 @@ def test_collect_scores_rejects_an_output_that_differs_from_its_marker(packed, t
     marker = run / "done" / f"{units[0]}.json"
     marker.write_text(json.dumps({"rows": 1, "sha256": "0" * 64}))
     with pytest.raises(ValueError, match="sha256"):
+        collect_scores(run, bundle, rowmap)
+
+
+def _drop(run: Path, bundle: Path, unit_id: str, key: int, listed: bool = True) -> None:
+    """Rewrite one unit of a fake run as the job writes a unit that dropped `key` (ADR-010 amendment)."""
+    out = run / "scores" / f"{unit_id}.parquet"
+    t = pq.read_table(out)
+    pq.write_table(t.filter(pa.array(t["prompt_key"].to_numpy() != key)), out)
+    rows = pq.read_metadata(bundle / "units" / f"{unit_id}.parquet").num_rows  # "rows" stays the unit's input rows
+    marker = {"rows": rows, "sha256": sha256_file(out), "dropped": [int(key)] if listed else []}
+    (run / "done" / f"{unit_id}.json").write_text(json.dumps(marker))
+
+
+@needs_tokenizer
+def test_collect_scores_leaves_out_every_route_of_a_row_with_a_dropped_prompt(packed, tmp_path):
+    bundle, rowmap, _, _ = packed
+    run = tmp_path / "run"
+    _fake_run(run, bundle, np.log(np.array([0.5, 0.3, 0.1, 0.05, 0.02], dtype=np.float32)))
+    beta = int(rowmap.loc[rowmap["ticker"].eq("BBB"), "prompt_key"].iloc[0])
+    units = json.loads((bundle / "manifest.json").read_text())["units"]
+    uid = next(u for u, v in units.items() if v["vintage"] == 2015
+               and beta in pq.read_table(bundle / "units" / f"{u}.parquet")["prompt_key"].to_numpy())
+    _drop(run, bundle, uid, beta)
+    sig = collect_scores(run, bundle, rowmap)
+    # only vintage 2015 dropped Beta's prompt, yet its row also leaves vintages 2014 and 2024
+    assert set(sig["ticker"]) == {"AAA"} and len(sig) == len(rowmap) - 3
+    assert (sig.attrs["dropped_prompts"], sig.attrs["dropped_rows"]) == (1, 1)
+    marker = run / "done" / f"{uid}.json"
+    marker.write_text(json.dumps({**json.loads(marker.read_text()), "dropped": [beta, 123]}))
+    with pytest.raises(ValueError, match="not keys of the input unit"):
+        collect_scores(run, bundle, rowmap)
+    _drop(run, bundle, uid, beta, listed=False)  # a key that is missing without being listed is refused
+    with pytest.raises(ValueError, match="less its dropped keys"):
         collect_scores(run, bundle, rowmap)
 
 
