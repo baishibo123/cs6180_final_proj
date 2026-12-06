@@ -12,8 +12,8 @@ Sorted by revert cost × failure cost, highest first.
 - **Revert cost:** none, since nothing was drafted.
 
 ### Q1: Figures without matplotlib
-- **Chose for now:** dependency-free SVG written by `pipeline/figures.py`, with PNG copies made by
-  macOS Quick Look (`qlmanage`). matplotlib is not installed in `.venv` or in any Python on this
+- **Chose for now:** dependency-free SVG written by `pipeline/figures.py`, with PNG copies rasterized by
+  macOS `sips` at twice the size (Quick Look cropped wide SVGs). matplotlib is not installed in `.venv` or in any Python on this
   machine outside WiseTrade. Installing it needs your permission (it is a download).
 - **Alternatives:** `.venv/bin/pip install matplotlib` (blocked on you), then port the figures.
 - **If wrong:** the figures look plainer than matplotlib's. This surfaces when you open
