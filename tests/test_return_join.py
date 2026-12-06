@@ -46,3 +46,14 @@ def test_next_session_return_statuses_and_tags():
     assert not out.loc["AAA", "low_price"] and not out.loc["AAA", "extreme_move"]
     assert out.loc["BBB", "low_price"] and out.loc["BBB", "extreme_move"]  # open $3, +100%
     assert np.isnan(out.loc["CCC", "ret_oc"]) and np.isnan(out.loc["EEE", "ret_oc"])
+
+
+def test_combine_prices_keeps_fnspid_and_fills_gaps():
+    from pipeline.return_join import combine_prices
+    d1, d2 = pd.Timestamp("2021-03-01"), pd.Timestamp("2021-03-02")
+    cols = ["ticker", "session", "open", "close", "volume"]
+    fnspid = pd.DataFrame([["AAA", d1, 10.0, 11.0, 1.0]], columns=cols)
+    ibkr = pd.DataFrame([["AAA", d1, 99.0, 99.0, 1.0], ["AAA", d2, 20.0, 21.0, 1.0]], columns=cols)
+    out = combine_prices(fnspid, ibkr).set_index("session")
+    assert out.loc[d1, "open"] == 10.0 and out.loc[d1, "price_source"] == "fnspid"
+    assert out.loc[d2, "open"] == 20.0 and out.loc[d2, "price_source"] == "ibkr"

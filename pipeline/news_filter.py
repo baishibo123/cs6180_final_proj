@@ -5,7 +5,7 @@ Implements docs/cleaning-standard.md (ADR-011, ADR-012, ADR-014, ADR-015):
 
 Usage (from the project root, so that the `pipeline` package is importable):
   .venv/bin/python -m pipeline.news_filter --news data/fnspid/nasdaq_exteral_data.csv \
-      --directories data/reference data/reference/wayback --price-tickers data/fnspid/price_tickers.txt \
+      --directories data/reference data/reference/wayback --price-tickers data/fnspid/price_tickers.txt data/ibkr/price_tickers.txt \
       --start 2013-10-01 --end 2023-12-31 --out data/processed
 
 Rows dated 2013-10-01 to 2013-12-31 are context for the early-2014 context arm only and are never scored
@@ -184,10 +184,10 @@ def funnel_report(raw: pd.DataFrame, reasons: pd.DataFrame, universe: pd.DataFra
     return rep
 
 
-def run(news: Path, directories: list[Path], price_tickers_path: Path, start: str, end: str,
+def run(news: Path, directories: list[Path], price_ticker_paths: list[Path], start: str, end: str,
         out_dir: Path) -> pd.DataFrame:
     pit = PitDirectory.from_dirs(*directories)
-    price_tickers = {symbol_key(line) for line in price_tickers_path.read_text().splitlines()
+    price_tickers = {symbol_key(line) for path in price_ticker_paths for line in path.read_text().splitlines()
                      if line.strip() and not line.startswith("#")}
     raw = load_news(news, start, end)
     universe, reasons = resolve_universe(raw, pit, price_tickers)
@@ -208,7 +208,8 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--news", type=Path, required=True)
     p.add_argument("--directories", type=Path, nargs="+", required=True)
-    p.add_argument("--price-tickers", type=Path, required=True)
+    p.add_argument("--price-tickers", type=Path, nargs="+", required=True,
+                   help="ticker lists with prices: FNSPID files, then the IBKR fill (ADR-018 amendment)")
     p.add_argument("--start", default="2013-10-01", help="first news date, YYYY-MM-DD")
     p.add_argument("--end", default="2023-12-31", help="last news date, YYYY-MM-DD")
     p.add_argument("--out", type=Path, required=True)

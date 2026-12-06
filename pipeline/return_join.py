@@ -7,7 +7,7 @@ Rows are tagged, never dropped.
 
 Usage (from the project root):
   .venv/bin/python -m pipeline.return_join --headlines data/processed/headlines_20131001_20231231.parquet \
-      --prices data/fnspid/prices/full_history.zip --out data/processed
+      --prices data/fnspid/prices/full_history.zip --fill data/ibkr --out data/processed
 """
 from __future__ import annotations
 
@@ -51,6 +51,30 @@ def load_prices(zip_path: Path, tickers: set[str], start: str, end: str) -> pd.D
     return p[["ticker", "session", "open", "close", "volume"]].drop_duplicates(["ticker", "session"])
 
 
+def load_fill_prices(fill_dir: Path, tickers: set[str], start: str, end: str) -> pd.DataFrame:
+    """IBKR daily rows (ADR-018 amendment) for tickers in fill_dir/price_tickers.txt, from fill_dir/daily/<T>.csv."""
+    accepted = {symbol_key(s) for s in (fill_dir / "price_tickers.txt").read_text().splitlines()
+                if s.strip() and not s.startswith("#")}
+    parts = []
+    for t in sorted(tickers & accepted):
+        f = fill_dir / "daily" / f"{t}.csv"
+        if f.exists():
+            df = pd.read_csv(f, dtype={"date": str})
+            parts.append(df[(df["date"] >= start) & (df["date"] <= end)].assign(ticker=t))
+    if not parts:
+        return pd.DataFrame(columns=["ticker", "session", "open", "close", "volume"])
+    p = pd.concat(parts, ignore_index=True)
+    p["session"] = pd.to_datetime(p["date"], format="%Y-%m-%d").astype("datetime64[ns]")
+    return p[["ticker", "session", "open", "close", "volume"]]
+
+
+def combine_prices(primary: pd.DataFrame, fill: pd.DataFrame) -> pd.DataFrame:
+    """FNSPID rows win; fill rows only add (ticker, session) pairs FNSPID lacks. Adds price_source."""
+    a = primary.assign(price_source="fnspid")
+    b = fill.assign(price_source="ibkr")
+    return pd.concat([a, b], ignore_index=True).drop_duplicates(["ticker", "session"], keep="first")
+
+
 def session_calendar(prices: pd.DataFrame) -> pd.DatetimeIndex:
     """Trading sessions: the dates in the market ETF's file."""
     return pd.DatetimeIndex(np.sort(prices.loc[prices["ticker"].eq(MARKET), "session"].unique()))
@@ -82,6 +106,8 @@ def next_session_return(headlines: pd.DataFrame, prices: pd.DataFrame, sessions:
         ["no_price", "no_trade", "bad_price"], default="ok")
     ok = out["price_status"].eq("ok")
     out["ret_oc"] = np.where(ok, out["close"] / out["open"] - 1, np.nan)
+    if "price_source" in out:
+        out.loc[~ok, "price_source"] = None
     out["low_price"] = ok & out["open"].lt(LOW_PRICE)
     out["extreme_move"] = ok & out["ret_oc"].abs().gt(EXTREME_MOVE)
     return out
@@ -98,11 +124,14 @@ def summary(returns: pd.DataFrame) -> pd.DataFrame:
     return rep.astype(int)
 
 
-def run(headlines_path: Path, zip_path: Path, out_dir: Path) -> pd.DataFrame:
+def run(headlines_path: Path, zip_path: Path, out_dir: Path, fill_dir: Path | None = None) -> pd.DataFrame:
     headlines = pd.read_parquet(headlines_path, columns=["ticker", "date"])
     first, last = headlines["date"].min(), headlines["date"].max()
-    end = (last + pd.Timedelta(days=14)).strftime("%Y-%m-%d")  # room for d+1 after the last news date
-    prices = load_prices(zip_path, set(headlines["ticker"]) | {MARKET}, first.strftime("%Y-%m-%d"), end)
+    start, end = first.strftime("%Y-%m-%d"), (last + pd.Timedelta(days=14)).strftime("%Y-%m-%d")  # room for d+1
+    tickers = set(headlines["ticker"]) | {MARKET}
+    prices = load_prices(zip_path, tickers, start, end)
+    if fill_dir is not None:
+        prices = combine_prices(prices, load_fill_prices(fill_dir, tickers - {MARKET}, start, end))
     returns = next_session_return(headlines, prices, session_calendar(prices))
     out_dir.mkdir(parents=True, exist_ok=True)
     name = headlines_path.name.replace("headlines_", "returns_")
@@ -114,9 +143,11 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--headlines", type=Path, required=True)
     p.add_argument("--prices", type=Path, required=True)
+    p.add_argument("--fill", type=Path, default=None,
+                   help="IBKR fill folder with price_tickers.txt and daily/ (ADR-018 amendment)")
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
-    print(run(a.headlines, a.prices, a.out).to_string())
+    print(run(a.headlines, a.prices, a.out, a.fill).to_string())
 
 
 if __name__ == "__main__":
