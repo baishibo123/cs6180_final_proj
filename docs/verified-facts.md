@@ -599,6 +599,8 @@ vintage. Lengths are in tokens.
 - **The bundle id changes** whenever the headline table changes. Two earlier bundles are
   superseded: `22d829ac9c9d4c1c` (third-run table) and `518d611225116b8c` (the fill run that
   still accepted OTC contracts).
+- **Superseded** by `e263bf28b39afbd4` below, which adds vintage y (ADR-002 amendment of
+  2026-12-05).
 
 ### Golden reference `data/golden/51b93600c28b3493/`
 
@@ -619,6 +621,38 @@ table; they test numerics only, so they need not be requests of the current bund
   - The lowest label masses go to list and quote titles. For example, "Technology Sector Update
     for 12/29/2014: GOOG, CSIQ, TRP, SONS" gets 0.9666, and its next candidate after the labels is
     `▁GO`.
+
+### Bundle `e263bf28b39afbd4`: three vintages per row (ADR-002 amendment of 2026-12-05)
+
+- **Command:** the same `pack` command as for `53423332cdb8e09d`. It took 55 s, including
+  `check_bundle`, with a peak memory footprint of 6.2 GB.
+- **Routing.** Every row of 2014–2023 goes to vintages y−1, y and 2024: 3,674,589 rowmap entries
+  for 1,224,863 rows, every row once per route in every year. Every route of `53423332cdb8e09d`
+  is in it with the same `prompt_key`.
+- **Requests.** A vintage v from 2014 to 2022 scores news of year v (as y) and of year v+1 (as
+  y−1). A prompt that appears in both years is one request, which saves 24,277 requests against
+  scoring the two routes apart.
+
+| Vintage | Scores news of | Units | Requests | Tokens | Max length |
+|---|---|---|---|---|---|
+| 2013 | 2014 (y−1) | 1 | 72,915 | 4,540,223 | 163 |
+| 2014 | 2014 (y), 2015 (y−1) | 2 | 183,450 | 11,196,179 | 163 |
+| 2015 | 2015 (y), 2016 (y−1) | 2 | 226,650 | 13,761,833 | 163 |
+| 2016 | 2016 (y), 2017 (y−1) | 2 | 228,771 | 14,128,594 | 167 |
+| 2017 | 2017 (y), 2018 (y−1) | 3 | 271,172 | 16,736,134 | 184 |
+| 2018 | 2018 (y), 2019 (y−1) | 3 | 336,240 | 20,421,794 | 184 |
+| 2019 | 2019 (y), 2020 (y−1) | 3 | 283,969 | 17,091,632 | 183 |
+| 2020 | 2020 (y), 2021 (y−1) | 2 | 171,888 | 10,238,253 | 154 |
+| 2021 | 2021 (y), 2022 (y−1) | 2 | 156,985 | 9,144,820 | 105 |
+| 2022 | 2022 (y), 2023 (y−1) | 2 | 198,291 | 11,423,359 | 107 |
+| 2023 | 2023 (y) | 1 | 112,820 | 6,446,611 | 107 |
+| 2024 | 2014–2023 | 9 | 1,094,092 | 66,130,362 | 184 |
+| **Total** | | **32** | **3,337,243** | **201,259,794** | |
+
+- **Size:** 183 MB, of which the units take 182 MB. The rowmap,
+  `data/bundles/e263bf28b39afbd4.rowmap.parquet`, takes 66 MB and is never uploaded.
+- **Golden:** unchanged, `data/golden/51b93600c28b3493/`, since the prompt spec did not change.
+- **`check_bundle`:** every check passed.
 
 ## 6. Context candidates (2026-12-05)
 
@@ -774,6 +808,394 @@ from the fourth-run headline table, with 8M-token units.
 - **Label mass:** minimum 0.7628; 1st percentile 0.9860; 10th percentile 0.9967; median 0.9990.
 - **Top next token:** always one of the three labels (neutral 55.0%, good 35.2%, bad 9.8%).
 
+## 9. Headlines per firm and return session (2026-12-06)
+
+Input: the fourth-run headline table, rows dated 2014–2023, joined on (ticker, date) to
+`data/processed/returns_20131001_20231231.parquet`. The session is the first trading session after
+the news date (ADR-019). Used by ADR-021.
+
+- **Coverage.** 1,224,856 headlines fall in 744,661 (ticker, session) pairs, and 98.7% of the pairs
+  have a usable return (`price_status` ok). Seven headlines, dated 2023-12-28 to 2023-12-31, have
+  no next session in the price data.
+
+| Headlines per firm-session | Share of firm-sessions | Share of headlines |
+|---|---|---|
+| 1 | 68.8% | 41.9% |
+| 2 | 18.1% | 22.0% |
+| 3–5 | 10.4% | 22.5% |
+| 6–10 | 2.2% | 9.7% |
+| more than 10 | 0.5% | 4.0% |
+
+- **Largest.** NVDA's session of 2023-05-26, after its earnings report, holds 64 headlines with 60
+  distinct titles. Next come WBA 2019-04-03 (58), NVDA 2023-08-25 (58), LL 2015-03-13 (46) and
+  MSFT 2023-04-27 (45).
+- **Repeats.** 2.8% of headlines repeat a title already in their firm-session (compared as
+  lower-case words). 14.0% of firm-sessions with two or more headlines contain such a repeat.
+- **Price-move headlines.** 11.6% of firm-sessions contain one, and 6.8% contain nothing else.
+- **Shared sessions.** 3.5% of (ticker, date) pairs share their session with another date of the
+  same ticker, since news from Friday to Sunday, or before a holiday, meets the same next session.
+  1.7% of firm-sessions are fed by two or more news dates.
+
+### Firm-sessions per trading session
+
+Firm-sessions with a usable return, per session:
+
+| Year | Sessions | Mean | 5th percentile | Minimum |
+|---|---|---|---|---|
+| 2014 | 251 | 193 | 136 | 100 |
+| 2015 | 252 | 275 | 195 | 146 |
+| 2016 | 252 | 285 | 207 | 155 |
+| 2017 | 251 | 298 | 214 | 156 |
+| 2018 | 251 | 381 | 270 | 203 |
+| 2019 | 252 | 421 | 295 | 173 |
+| 2020 | 253 | 266 | 71 | 58 |
+| 2021 | 252 | 198 | 122 | 101 |
+| 2022 | 251 | 272 | 188 | 148 |
+| 2023 | 249 | 334 | 223 | 1 |
+
+- **Thin sessions.** Seven sessions, 2023-12-19 to 2023-12-28, hold one firm-session each; every
+  other session holds at least 58.
+- **Returns of the 734,998 usable firm-sessions** (open to close): standard deviation 3.38%;
+  quantiles 0.1% −20.5%, 1% −9.4%, 5% −4.5%, median 0.0%, 95% +4.25%, 99% +9.5%, 99.9% +22.3%.
+  1.73% move more than 10%, 0.012% are tagged `extreme_move` and 5.55% `low_price`. Against SPY's
+  same-session return they average −5.1 bp.
+- **Resolution of a per-session decile layout,** measured with random deciles (20 draws, seed 0)
+  over the 2,507 sessions that hold at least 50 firm-sessions: a decile's average excess return
+  over SPY has a standard error of 1.65 bp, and the top-minus-bottom spread 1.82 bp. The 20 random
+  spreads ranged from −3.2 to +3.1 bp.
+
+### Firm-sessions per session in each comparison set
+
+A firm-session belongs to a set when at least one of its headlines does (ADR-021); the tail set
+removes firm-sessions by their return tags. Headlines: price-move kind none 92.0%, single_move
+3.94%, technical 2.22%, list 1.03%, new_high_low 0.81%; list headlines 8.29%.
+
+| Set | Firm-sessions | Mean per session | 5th percentile | Sessions with ≥ 50 | Sessions with ≥ 10 |
+|---|---|---|---|---|---|
+| All | 734,998 | 292 | 132 | 100% | 100% |
+| Without price-move headlines | 685,275 | 273 | 117 | 100% | 100% |
+| Without list headlines | 691,483 | 275 | 110 | 100% | 100% |
+| Without `low_price` or `extreme_move` | 694,164 | 276 | 127 | 100% | 100% |
+| Price-move headlines only | 85,516 | 34 | 13 | 17% | 99% |
+| List headlines only | 83,840 | 33 | 12 | 11% | 96% |
+| Price-move kind single_move | 42,200 | 17 | 4 | 3% | 71% |
+| Price-move kind technical | 26,179 | 10 | 1 | 1% | 41% |
+| Price-move kind list | 11,480 | 5 | 1 | 0% | 3% |
+| Price-move kind new_high_low | 8,984 | 4 | 0 | 0% | 10% |
+
+## 10. Exposure test: title log-likelihoods (2026-12-06)
+
+Code: `pipeline/exposure.py` (ADR-002 amendment of 2026-12-06). Output: `data/exposure/` (`titles.parquet`,
+`nll/<vintage>.parquet`, `cells.csv`, `dind.csv`).
+
+### The run
+
+- **Weights.** Vintages 2014–2024 were downloaded on 2026-12-06 at the `VINTAGE_PINS` revisions, about
+  31 s each. Every `model.safetensors` matched its pinned SHA256.
+- **Titles.** 2,000 per year, 2013 (October to December) to 2023, each in the year it first appears,
+  seed 0. They run to a median of 22 tokens (5th percentile 11, 95th 45), and none has fewer than 2.
+- **Scoring.** fp32 on MPS, in batches of 64 sorted by length. For every vintage, batched and single
+  passes agreed within 1e-4 on 200 titles. The 84,000 title scores took 5,416 s (90 min), 169–858 s
+  per vintage.
+
+### Mean title NLL per cell (nats per token)
+
+| Vintage | 2013 | 2014 | 2015 | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2013 | 4.787 | 4.836 | | | | | | | | | |
+| 2014 | 4.740 | 4.784 | 5.003 | | | | | | | | |
+| 2015 | | 4.790 | 5.024 | 4.979 | | | | | | | |
+| 2016 | | | 5.177 | 5.109 | 5.042 | | | | | | |
+| 2017 | | | | 4.877 | 4.780 | 4.823 | | | | | |
+| 2018 | | | | | 5.050 | 5.072 | 5.176 | | | | |
+| 2019 | | | | | | 4.663 | 4.722 | 4.680 | | | |
+| 2020 | | | | | | | 4.845 | 4.729 | 4.684 | | |
+| 2021 | | | | | | | | 4.656 | 4.524 | 4.653 | |
+| 2022 | | | | | | | | | 4.486 | 4.628 | 4.827 |
+| 2023 | | | | | | | | | | 4.640 | 4.807 |
+| 2024 | 4.855 | 4.870 | 4.986 | 4.902 | 4.819 | 4.828 | 4.878 | 4.765 | 4.624 | 4.720 | 4.901 |
+
+On the same titles, adjacent vintages differ by up to 0.45 nats: on 2018 titles, vintage 2018 gives
+5.072 and vintage 2019 4.663. The level does not fall steadily with the vintage year; each vintage is
+trained from scratch (§1).
+
+### The two brackets and Δ, whole title
+
+A is the drop in mean NLL on year y's titles when vintage y−1 is replaced, and B the same drop on
+year y−1's titles; Δ = A − B, computed before rounding, with 95% intervals from 2,000 bootstrap
+draws over titles.
+
+| y | A, y−1 → y | B, y−1 → y | Δ_y | A, y−1 → 2024 | B, y−1 → 2024 | Δ^2024_y |
+|---|---|---|---|---|---|---|
+| 2014 | 0.052 | 0.046 | 0.005 [−0.021, 0.032] | −0.034 | −0.069 | 0.034 [0.005, 0.066] |
+| 2015 | −0.021 | −0.006 | −0.015 [−0.043, 0.012] | 0.017 | −0.086 | 0.102 [0.072, 0.131] |
+| 2016 | −0.131 | −0.153 | 0.022 [−0.006, 0.048] | 0.077 | 0.038 | 0.039 [0.010, 0.070] |
+| 2017 | 0.262 | 0.232 | 0.029 [0.003, 0.055] | 0.223 | 0.208 | 0.015 [−0.016, 0.044] |
+| 2018 | −0.249 | −0.270 | 0.020 [−0.006, 0.046] | −0.005 | −0.039 | 0.034 [0.007, 0.062] |
+| 2019 | 0.453 | 0.410 | 0.044 [0.015, 0.072] | 0.298 | 0.245 | 0.053 [0.024, 0.081] |
+| 2020 | −0.049 | −0.123 | 0.074 [0.046, 0.102] | −0.085 | −0.156 | 0.071 [0.042, 0.102] |
+| 2021 | 0.160 | 0.073 | 0.087 [0.061, 0.114] | 0.060 | −0.035 | 0.095 [0.066, 0.124] |
+| 2022 | 0.025 | 0.038 | −0.013 [−0.040, 0.013] | −0.067 | −0.100 | 0.033 [0.006, 0.062] |
+| 2023 | 0.020 | −0.012 | 0.031 [0.004, 0.058] | −0.075 | −0.093 | 0.018 [−0.011, 0.045] |
+| **Mean** | | | **0.029 [0.018, 0.039]** | | | **0.049 [0.043, 0.056]** |
+
+- **Second half given the first half.** Δ_y averages 0.035 [0.021, 0.049] and Δ^2024_y 0.066
+  [0.057, 0.075]. By year, Δ_y runs −0.013, −0.038, −0.006, 0.061, 0.078, 0.069, 0.136, 0.104, −0.034,
+  −0.006 (2014–2023), and Δ^2024_y 0.026, 0.124, 0.046, 0.037, 0.096, 0.091, 0.133, 0.069, 0.049, −0.015.
+- **Large drops.** The share of titles whose NLL drops by more than 1 nat from vintage y−1 to y differs
+  between year y's and year y−1's titles by at most 2.4 points (2019: 11.0% against 8.6%; 2021: 3.1%
+  against 1.7%). The 99th-percentile drop is 0.7–1.8 nats in both groups.
+- **Pandemic words.** 4.2% of the 2020 titles contain covid, coronavirus, pandemic, vaccin…, lockdown or
+  stimulus. With such titles removed from both years, Δ_2020 falls from 0.074 to 0.037. In 2021 they are
+  0.9% of titles, and removing them leaves Δ_2021 at 0.084, against 0.087.
+
+## 11. Main run `e263bf28b39afbd4`: label distributions (2026-12-06)
+
+Run `e263bf28b39afbd4/main-fp16-20261206T122459Z`, collected on the Mac into
+`data/signals/e263bf28b39afbd4-main-fp16-20261206T122459Z.parquet`. No return value was read for this
+section. Only the (ticker, date) → session map of `returns_20131001_20231231.parquet` was used (ADR-021, order
+of work).
+
+### The run
+
+- **Outcome.** The run ended `complete` on a G4 in fp16, with batches of 8,192 tokens. It covered
+  32 of 32 units, 3,337,243 prompts and 201,259,794 tokens in 0.616 h, about 7.6 CU. No prompt was
+  dropped (ADR-010).
+- **Golden.** Recomputed on the Mac against the fp32 reference, the largest label-probability
+  difference is 0.0061, the 99th percentile 0.0041, and top-1 agreement 0.9995, against a limit of 0.1.
+  These match the dry step.
+- **`collect_scores`.** It accepted every unit and returned all 3,674,589 routes, which are
+  1,224,863 rows × 3. Tolerated: the first read through Drive for desktop failed with a parquet
+  "Couldn't deserialize thrift" error while files were still being fetched, and the rerun passed
+  every check.
+
+### Labels
+
+- **The three labels take almost all the mass.** In every (route, news year) cell:
+  - `label_mass` is at least 0.990 for 90% of rows, with a median of 0.998–1.000.
+  - Good and Bad, capitalized, hold a median of 0.000 and a 90th percentile of at most 0.001.
+  - In every vintage, the top-1 token is a lower-case label for all but under 0.05% of prompts,
+    and the median top-1 probability is 0.87–0.95.
+
+Answer shares (the label with the largest probability), good / neutral / bad, in %:
+
+| News year | Route y−1 | Route y | Route 2024 |
+|---|---|---|---|
+| 2014 | 43.8 / 39.7 / 16.5 | 54.5 / 31.5 / 14.0 | 52.1 / 35.2 / 12.7 |
+| 2015 | 52.7 / 33.1 / 14.2 | 49.5 / 33.4 / 17.1 | 50.4 / 35.9 / 13.7 |
+| 2016 | 50.9 / 31.5 / 17.5 | 51.7 / 26.1 / 22.2 | 51.8 / 34.5 / 13.7 |
+| 2017 | 51.1 / 29.7 / 19.2 | 55.4 / 32.5 / 12.1 | 51.5 / 37.2 / 11.3 |
+| 2018 | 57.4 / 30.7 / 11.9 | 51.3 / 32.8 / 16.0 | 54.9 / 34.1 / 11.0 |
+| 2019 | 52.2 / 29.6 / 18.3 | 53.8 / 30.4 / 15.8 | 55.7 / 30.7 / 13.6 |
+| 2020 | 46.9 / 37.5 / 15.6 | 46.4 / 36.6 / 17.0 | 49.1 / 37.2 / 13.7 |
+| 2021 | 37.8 / 48.7 / 13.5 | 41.2 / 48.5 / 10.3 | 40.9 / 49.8 / 9.4 |
+| 2022 | 45.6 / 39.3 / 15.1 | 42.8 / 41.7 / 15.4 | 44.9 / 40.7 / 14.4 |
+| 2023 | 43.0 / 45.3 / 11.7 | 46.4 / 41.2 / 12.4 | 42.0 / 47.8 / 10.1 |
+| All | 49.4 / 35.3 / 15.4 | 49.9 / 34.6 / 15.5 | 50.2 / 37.4 / 12.4 |
+
+- **Both the vintage and the news year move the mix.**
+  - Vintage v scores year v's news as route y and year v+1's as route y−1. Its two cells are often
+    alike: vintage 2016 answers bad for 22.2% and 19.2%, and vintage 2017 for 12.1% and 11.9%.
+  - 2021's news gets the most neutral answers under all three routes, 48.5–49.8%.
+- **s = q_good − q_bad**, with the three labels renormalized to sum to 1.
+  - Its mean is 0.33 under routes y−1 and y and 0.37 under 2024, and its standard deviation
+    0.63–0.64.
+  - Its 10th percentile is −0.79 to −0.90, its median 0.41–0.48, and its 90th percentile
+    0.995–0.999.
+  - The three s values of one row correlate 0.83–0.85 across routes (Spearman 0.83–0.86).
+- **lo = lp_good − lp_bad**, the log-odds of good against bad, is unbounded. Its 1st and 99th
+  percentiles are −11.0 to −9.4 and 12.3 to 13.3.
+
+### What the formula changes: s against lo
+
+Setup:
+- Each route's firm-session means (ADR-021) are ranked into deciles within each session (ADR-006).
+- The count is all 744,654 firm-sessions in the 2,507 sessions that hold at least 50, whether or not
+  their return is usable.
+- "All-neutral" firm-sessions are those where neutral is the largest label in every headline:
+  32–35% of firm-sessions.
+
+| | Route y−1 | Route y | Route 2024 |
+|---|---|---|---|
+| Spearman of s and lo within a session, mean over sessions | 0.90 | 0.90 | 0.90 |
+| Firm-sessions in another decile | 57.7% | 57.7% | 59.3% |
+| … two or more deciles away | 23.0% | 23.2% | 24.4% |
+| Decile 10 under s, not in decile 10 under lo | 32.2% | 31.9% | 31.1% |
+| Decile 1 under s, not in decile 1 under lo | 11.6% | 11.7% | 14.1% |
+| All-neutral firm-sessions in decile 1 or 10, s | 1.1% | 1.2% | 3.0% |
+| All-neutral firm-sessions in decile 1 or 10, lo | 2.6% | 2.6% | 5.9% |
+
+- **Who moves (route y−1).** The table gives medians over firm-sessions.
+
+  | Firm-sessions | q_good | q_neutral | q_neutral, 90th percentile | q_bad |
+  |---|---|---|---|---|
+  | Decile 10 under both | 0.998 | 0.002 | 0.013 | 0.0000 |
+  | Decile 10 under s only | 0.993 | 0.006 | 0.022 | 0.0004 |
+  | Decile 10 under lo only | 0.938 | 0.062 | 0.279 | 0.0001 |
+  | Decile 1 under both | 0.002 | 0.022 | 0.331 | 0.972 |
+  | Decile 1 under s only | 0.036 | 0.143 | 0.527 | 0.777 |
+  | Decile 1 under lo only | 0.007 | 0.401 | 0.902 | 0.512 |
+
+  The two formulas fill the top decile differently:
+  - Under lo, a firm-session reaches decile 10 when bad is nearly ruled out, even if the model leans
+    partly to neutral. An example is "Consolidated Edison Breaks Above 200-Day Moving Average - Bullish
+    for ED": good 0.725, neutral 0.275, bad 0.0002, decile 10 under lo and 9 under s.
+  - Under s, the top decile is where the model puts the least mass off good.
+- **Mixed firm-sessions.** 44,629 firm-sessions hold both a headline answered good and one answered
+  bad. In 12.7% of them, the mean over the headlines has opposite signs under s and lo.
+- **fp16 does not separate the two.** On the 2,000 golden prompts, fp16 against the Mac fp32
+  reference keeps:
+  - every prompt of the top and bottom 10% in place, under both formulas;
+  - 99.6% (s) and 99.4% (lo) of prompts in the same decile;
+  - a Spearman correlation of 0.99999 or more.
+
+## 12. Context-arm run `c1da43eabac2b74c`: label distributions (2026-12-06)
+
+Run `c1da43eabac2b74c/main-fp16-20261206T122459Z`, in the same G4 session as §11. It was collected
+on the Mac into `data/signals/c1da43eabac2b74c-main-fp16-20261206T122459Z.parquet`. As in §11, no
+return value was read.
+
+### The run
+
+- **Main step.** The step ran from 13:07 to 14:41 UTC by `log.txt`, in fp16 with batches of 8,192
+  tokens. It scored 71 of 71 units, 3,505,726 prompts and 530,407,136 tokens, and dropped no prompt.
+- **Golden.** The bundle's own golden holds 2,000 vintage-2013 context prompts. Recomputed on the
+  Mac against its fp32 reference, the largest label-probability difference is 0.0060, the 99th
+  percentile 0.0037, and top-1 agreement 0.9965, against a limit of 0.1. The layout check in
+  `log.txt` gives 0.0077 and 0.9980.
+- **`collect_scores`.** It accepted every unit. That is 3,674,589 routes: 1,224,863 rows × 3 arms,
+  all at vintage y−1.
+- **Tolerated.**
+  - At 14:45 the step that released the runtime rewrote `outcome.json`. It found all 71 units done,
+    so the file reports 0.032 h, 0.4 CU and no preflight. The main step's figures are in `log.txt`.
+  - As in §11, the first read through Drive for desktop failed, and the rerun passed every check.
+
+### Labels per arm
+
+The main bundle's replication prompt (§11, route y−1) is shown as `base`. The three context arms
+use layout B, which puts the headline before the question (ADR-005).
+
+| Arm | Good / neutral / bad, % | s mean | s sd | s 10th / 50th / 90th percentile |
+|---|---|---|---|---|
+| `base` | 49.4 / 35.3 / 15.4 | 0.33 | 0.64 | −0.89 / 0.41 / 0.995 |
+| `ctx_none` | 24.4 / 67.2 / 8.3 | 0.20 | 0.44 | −0.27 / 0.12 / 0.87 |
+| `ctx_top5` | 21.3 / 72.0 / 6.7 | 0.19 | 0.39 | −0.17 / 0.13 / 0.77 |
+| `ctx_placebo` | 29.1 / 62.5 / 8.5 | 0.24 | 0.44 | −0.28 / 0.20 / 0.86 |
+
+- **Label mass.** The three labels still take almost all the probability.
+  - The 10th percentile of `label_mass` is at least 0.995 in every arm, and the median is
+    0.999–1.000.
+  - Good and Bad, capitalized, have a 90th percentile of at most 0.001.
+
+Answer shares by news year, good / neutral / bad, in %:
+
+| News year | `base` | `ctx_none` | `ctx_top5` | `ctx_placebo` |
+|---|---|---|---|---|
+| 2014 | 43.8 / 39.7 / 16.5 | 36.2 / 52.6 / 11.1 | 29.8 / 61.8 / 8.4 | 37.6 / 51.9 / 10.5 |
+| 2015 | 52.7 / 33.1 / 14.2 | 25.1 / 67.7 / 7.2 | 24.9 / 70.2 / 4.8 | 32.1 / 59.8 / 8.0 |
+| 2016 | 50.9 / 31.5 / 17.5 | 19.7 / 72.5 / 7.8 | 19.7 / 71.6 / 8.7 | 25.9 / 62.7 / 11.4 |
+| 2017 | 51.1 / 29.7 / 19.2 | 26.6 / 65.1 / 8.3 | 28.4 / 62.4 / 9.2 | 44.1 / 44.0 / 11.9 |
+| 2018 | 57.4 / 30.7 / 11.9 | 31.5 / 61.5 / 7.0 | 23.5 / 71.4 / 5.1 | 32.9 / 61.5 / 5.6 |
+| 2019 | 52.2 / 29.6 / 18.3 | 22.9 / 65.5 / 11.6 | 21.2 / 70.2 / 8.6 | 27.3 / 62.6 / 10.1 |
+| 2020 | 46.9 / 37.5 / 15.6 | 20.9 / 69.8 / 9.3 | 14.9 / 78.5 / 6.6 | 17.9 / 74.2 / 8.0 |
+| 2021 | 37.8 / 48.7 / 13.5 | 23.4 / 70.8 / 5.7 | 21.5 / 73.8 / 4.6 | 30.3 / 64.0 / 5.7 |
+| 2022 | 45.6 / 39.3 / 15.1 | 12.9 / 80.5 / 6.5 | 10.7 / 83.6 / 5.7 | 15.1 / 78.5 / 6.4 |
+| 2023 | 43.0 / 45.3 / 11.7 | 24.0 / 68.9 / 7.1 | 18.5 / 76.8 / 4.7 | 26.9 / 66.4 / 6.8 |
+
+### One row across arms
+
+| Pair | Mean Δs | Mean \|Δs\| | \|Δs\| above 0.5 |
+|---|---|---|---|
+| `ctx_top5` − `ctx_none` | −0.001 | 0.139 | 4.2% |
+| `ctx_placebo` − `ctx_none` | +0.046 | 0.134 | 3.4% |
+| `ctx_top5` − `ctx_placebo` | −0.047 | 0.150 | 4.6% |
+| `ctx_none` − `base` (layout B against the replication prompt) | −0.131 | 0.282 | 22.2% |
+
+- **The layout moves scores more than the context does.** The s of one row correlates 0.87–0.90
+  between context arms, and 0.76–0.83 between a context arm and `base`.
+
+### s against lo per arm
+
+Setup as in §11: firm-session means are ranked into deciles within each session, over 744,654
+firm-sessions per arm.
+
+| | `base` | `ctx_none` | `ctx_top5` | `ctx_placebo` |
+|---|---|---|---|---|
+| All-neutral firm-sessions | 32.4% | 62.8% | 67.3% | 57.7% |
+| Firm-sessions in another decile | 57.7% | 59.9% | 59.7% | 57.2% |
+| Decile 10 under s, not in decile 10 under lo | 32.2% | 30.3% | 30.7% | 29.1% |
+| Decile 1 under s, not in decile 1 under lo | 11.6% | 15.4% | 14.2% | 13.3% |
+| All-neutral firm-sessions in decile 1 or 10, s | 1.1% | 4.4% | 6.0% | 5.0% |
+| All-neutral firm-sessions in decile 1 or 10, lo | 2.6% | 8.0% | 9.4% | 7.8% |
+
+## 13. Loughran–McDonald dictionary (2026-12-06)
+
+### The file
+
+Source: https://sraf.nd.edu/loughranmcdonald-master-dictionary/ (read 2026-12-06).
+- **Version.** The page says "Updated: March, 2026" and links `Loughran-McDonald_MasterDictionary_1993-2025.csv`, hosted on Google Drive.
+- **Download.** Downloaded on 2026-12-06 to `data/lm/`: 9,093,460 bytes, SHA256
+  `e2d1328682bab7d2187684fb9f5420bb730401c9eefc00daf835edd203f4859d`.
+- **Terms.** "free for use in academic research". Redistribution is not addressed.
+- **Encoding.**
+  - Sentiment words are "flagged with a number indicating the year in which they were added".
+  - "A year preceded by a negative sign" marks the year the word was removed.
+  - The documentation PDF on Google Drive did not load without a sign-in, so it was not read.
+- **Contents.** 86,553 words, all upper-case letters A–Z.
+
+| List | 2009 | 2011 | 2012 | 2014 | Removed in 2020 | End-2013 list |
+|---|---|---|---|---|---|---|
+| Positive | 345 | 1 | 1 | 0 | 7 | 354 |
+| Negative | 2,305 | 13 | 1 | 26 | 10 | 2,329 |
+
+- **Added in 2014:** cyber- and mis- words such as CYBERATTACK, CYBERCRIME, MISPRICING and REDEFAULT.
+- **Removed in 2020:**
+  - positive: BENEFICIAL, BENEFIT, EFFECTIVE, GREAT, GREATER, HONORABLE, REWARDS;
+  - negative: BREAKING, BRIDGE, BROKEN, CLOSED, CLOSING, CRITICAL, FORCE, FUGITIVE, LATE, SECRECY.
+- **Overlap.** The end-2013 positive and negative lists share no word.
+
+### Coverage of the 2014–2023 headlines
+
+A headline's words are its runs of letters A–Z after upper-casing. P and N count the words on the
+end-2013 positive and negative lists.
+
+- **Headlines.** There are 1,224,863, with a median of 10 words.
+  - 11.5% hold a positive word and 12.6% a negative word: 23.0% hold either, and 1.1% both.
+  - P > N for 10.5%, P < N for 11.6%, and P = N for 77.9%.
+
+| News year | 2014 | 2015 | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| P > N, % | 10.2 | 9.4 | 8.3 | 9.8 | 11.0 | 11.8 | 10.3 | 7.4 | 12.5 | 12.2 |
+| P < N, % | 12.5 | 14.5 | 14.5 | 11.1 | 11.5 | 13.5 | 11.7 | 6.9 | 9.7 | 7.4 |
+
+- **Most frequent matches**, as shares of the 151,163 positive and 177,392 negative matches:
+  - positive: GAINS 9.5%, BETTER 9.1%, OUTPERFORM 8.4%, STRONG 7.6%, STRENGTH 7.5%, GREAT 5.4%,
+    POSITIVE 3.4%, GOOD 3.1%, DESPITE 2.7%, BEST 2.7%;
+  - negative: MISSES 13.0%, DOWNGRADES 9.1%, MISS 7.1%, LOSS 5.1%, DECLINE 3.1%, DOWNGRADED 2.9%,
+    LAGS 2.6%, DISCLOSED 2.5%, BREAKS 2.3%, CRITICAL 2.0%.
+- **Words removed in 2020** make up 5.7% of all matches: GREAT 8,094, CRITICAL 3,564, LATE 2,135,
+  BENEFIT 1,157, CLOSING 866.
+- **Negation.** 0.56% of positive matches have NO, NOT, NEVER or a similar word among the three
+  words before them.
+
+### Per firm-session
+
+Setup:
+- tone = (P − N) / (P + N) for a headline with a list word, and 0 for one without.
+- A firm-session's tone is the mean over its headlines (ADR-021).
+- The count covers the 744,654 firm-sessions in the 2,507 sessions that hold at least 50.
+
+- **Sign of tone.** It is positive for 13.8% of firm-sessions, negative for 13.6% and zero for 72.7%.
+- **Within one session** (10th / 50th / 90th percentile over sessions):
+  - positive: 8.1% / 13.0% / 19.3%;
+  - negative: 6.6% / 12.5% / 19.9%;
+  - zero: 66.3% / 73.2% / 82.4%.
+- **Sessions small on one side.** Negative firm-sessions are under a tenth of the session in 30.4%
+  of sessions, and positive ones in 21.9%.
+- **Group sizes.** Every session holds at least 2 positive and 2 negative firm-sessions; the medians
+  are 36 and 35, out of 283. 19 sessions hold fewer than 5 on one side, and 149 fewer than 10.
+- **Ties.** Nonzero tones take 407 distinct values, and 58.5% of them are exactly +1 or −1.
+
 ## Sources
 
 - DatedGPT: https://arxiv.org/abs/2603.11838 ; https://huggingface.co/datedgpt
@@ -782,3 +1204,4 @@ from the fourth-run headline table, with 8M-token units.
 - Lopez-Lira & Tang: https://arxiv.org/abs/2304.07619
 - FNSPID: https://huggingface.co/datasets/Zihan1004/FNSPID
 - DatedGPT-2013-instruct: https://huggingface.co/datedgpt/datedgpt-2013-instruct
+- Loughran–McDonald Master Dictionary: https://sraf.nd.edu/loughranmcdonald-master-dictionary/

@@ -45,6 +45,29 @@ Accepted pipeline shape: `fnspid_news → news_filter → [vintage_router → sc
 
 **Why:** Both alternatives compare different model families, so a capability gap is confounded with leakage. Both also assume that leakage shows up as higher returns (premise P3 in `critiques.md`), which need not hold. Vintages of one family share architecture, data pipeline, and training recipe.
 
+**Amendment (2026-12-05, user): a third vintage, y, for each news year.**
+- **Decided.** News of year y is scored by three vintages: y−1 (lookahead-free), y (knows year y) and 2024 (knows every year). Only the vintage changes between the three. The main bundle is `e263bf28b39afbd4` (`verified-facts.md` §5), which replaces `53423332cdb8e09d`. The context arm keeps vintage y−1 only.
+- **Why.** Vintage y stands for one explicit hypothesis: a model whose training data ends with year y gives that most recent year the most weight. Against y−1 it adds only that year. Vintage 2024 adds up to eleven years, and a different number for every news year: eleven for 2014 news, two for 2023.
+- **Cost.** 201.3M tokens against 134.3M: about 0.85 h and 11 CU in fp16 against 0.6 h and 8 CU, at the measured speed (ADR-010).
+- **Alternatives.**
+  - Every vintage for every year: 120 cells and 793.6M tokens, laid out by v − y. Rejected as harder to interpret.
+  - Keep two vintages.
+- **Known limitation (tolerated).** The step from y−1 to y also adds a year of training data, which this design does not separate from knowing year y.
+
+**Amendment (2026-12-06, user): the input-side test is a difference in differences of title log-likelihoods, run on the Mac.**
+- **Measure.** The mean per-token negative log-likelihood (NLL) of a raw FNSPID title under a vintage, after BOS and without the chat template; lower means more familiar. Computed in fp32 on the Mac.
+- **Sample.** 2,000 distinct titles per year, drawn with a fixed seed from the kept rows of 2013 (October to December) to 2023. Every vintage scores the same titles, so the comparisons are paired.
+- **Cells.** Vintage v from 2013 to 2023 scores the samples of years v−1, v and v+1 that exist, and vintage 2024 scores every year: 84,000 passes.
+- **Statistic.** With NLL_v(Y) the mean NLL of year Y's sample under vintage v, for each news year y:
+
+  Δ_y = [NLL_{y−1}(y) − NLL_y(y)] − [NLL_{y−1}(y−1) − NLL_y(y−1)]
+
+  The first bracket is how much more familiar year y's titles become from vintage y−1 to vintage y. The second is the same step on year y−1's titles, which both vintages could see, so it carries only the general change. Δ_y is the familiarity specific to year y; Δ^2024_y puts vintage 2024 in place of y. Both are reported per year and on average, with 95% intervals from a bootstrap over titles. The same passes give the NLL of each title's second half given its first half: verbatim memory of titles would show as a larger drop there.
+- **Dropped from the plan above.**
+  - The completion probe, a greedy completion of a title's second half. It is slow, and its exact-match rate stays near zero unless whole titles were memorized; the second-half NLL measures the same thing continuously.
+  - The M1 proposal's direct probe, asking whether a stock rose on a date. It tests recall of outcomes apart from any headline, while the three-vintage return contrast already tests whether knowing year y helps prediction.
+- **Why.** The return side cannot separate knowing year y from the general change between vintages (the limitation above); the input side can, because both vintages could see year y−1's titles. On the Mac it needs no change to the Colab job and no second G4 queue; it does need vintages 2014–2024 downloaded, about 30 GB, pinned in `VINTAGE_PINS` and checked by SHA256.
+
 ---
 
 ## ADR-003: Score headlines from label log-probabilities; their meaning is deferred
@@ -56,6 +79,27 @@ Accepted pipeline shape: `fnspid_news → news_filter → [vintage_router → sc
 - Treat per-headline probabilities as confidence and study their calibration (proposed during design; rejected for now).
 
 **Why:** Discrete answers from small models collapse to one side. In the paper's Table 5, the short leg averages 0 stocks for Llama2-7b and 6 for GPT-3.5. Local inference exposes the full next-token distribution. The user wants the quantity first. What it can be used for, and what it stands for, should become clear from the data rather than be assumed up front.
+
+**Amendment (2026-12-06, user): the score is s = q_good − q_bad.** Fixed from the label distributions of both runs, before any return was joined (ADR-021, `verified-facts.md` §11–§12).
+- **Decided.**
+  - A headline's score is s = q_good − q_bad, where q are the probabilities of good, bad and neutral, renormalized to sum to 1.
+  - A firm-session's signal is the mean of s over its headlines (ADR-021).
+  - Good and Bad, capitalized, stay diagnostics.
+  - The same score serves the main bundle and the context arm.
+- **Alternatives.**
+  - The log-odds lp_good − lp_bad.
+  - p_good − p_bad, without renormalizing. It orders rows almost as s does, since in every (route, news year) cell the three labels hold at least 0.990 of the probability for 90% of rows.
+  - The answer label as −1, 0 or +1. It is not continuous.
+  - s, with the log-odds as a described second view. The log-odds ignores neutral, so it is not an equally valid reading of the model's answer, and two scores would leave the reader unsure which one to believe.
+- **Why.**
+  - **Neutral belongs in the middle.** The prompt offers neutral for news with no direction. s keeps an answer that leans to neutral near the middle, since |s| ≤ 1 − q_neutral; the log-odds ignores neutral. This matters most where the model answers neutral most:
+    - Under the log-odds, decile 1 of route y−1 gains firm-sessions with a median q_neutral of 0.40, which s leaves out of it.
+    - Firm-sessions answered neutral in every headline land in decile 1 or 10 about twice as often under the log-odds: 2.6% against 1.1% on route y−1, and 7.8–9.4% against 4.4–6.0% in the context arms, where such firm-sessions are 58–67% of the total.
+  - **No headline outweighs another in the mean.** s is bounded. The log-odds runs from about −11 to +13 (1st to 99th percentile), and it reverses the sign of the mean in 12.7% of the firm-sessions that hold both a good and a bad answer.
+  - **Numerics do not decide.** fp16 moves neither ordering on the golden prompts: the top and bottom 10% stay in place under both formulas.
+- **Recorded.** The choice matters:
+  - In every route and arm, it moves 57–60% of firm-sessions to another decile, and 29–32% of decile 10 under s is not in decile 10 under the log-odds.
+  - On the main bundle's three routes, the two formulas have a mean within-session rank correlation of 0.90.
 
 ---
 
@@ -163,6 +207,75 @@ Alternative: drop the placebo and score about 323M tokens. Rejected, because the
 - Judge significance at the trading-day level or by within-day permutation, never by treating firm-days as independent.
 - Flag or winsorize fat tails.
 
+**Amendment (2026-12-06, user): the core figure ranks firms within each session.**
+- **Decided.** For each vintage (y−1, y and 2024) and each session that holds at least 50 firm-sessions with a usable return:
+  - the session's firm-sessions are ranked by their mean score (ADR-021) and split into deciles, 1 for the worst news and 10 for the best;
+  - each decile's mean excess return over SPY's same-session return is taken.
+
+  Each decile is then averaged over sessions, every session weighing the same.
+  - Panel A: the ten decile averages, one curve per vintage.
+  - Panel B: the daily spread, decile 10 minus decile 1, as its mean and as its cumulative sum over 2014–2023, one line per vintage.
+- **Why.**
+  - Ranking within a session compares firms on the same trading day, so the day's market swing stays out of the differences between deciles. Across sessions, the mean excess return of all firm-sessions moves with a standard deviation of 56 bp (`verified-facts.md` §9).
+  - Each vintage is ranked on its own scores, so the figure compares ordering, not calibration. A monotone change of the score leaves the deciles as they are, so the formula of ADR-003 matters only where it reorders firms.
+  - Ten groups show the shape, such as a signal carried only by the worst news. In 95% of sessions each decile holds at least 13 firm-sessions. Random deciles place a decile's average within a standard error of 1.65 bp, and the spread within 1.82 bp (`verified-facts.md` §9).
+  - Each session weighs the same, because a session is one cross-section, the level at which significance is judged.
+  - Subtracting SPY moves every decile of a session by the same amount. It changes levels only and leaves the spread untouched, and it shows whether good-news firms beat the market, not only each other.
+- **Alternatives.**
+  - Fixed score thresholds, or the argmax label (good, neutral, bad). Both depend on calibration, which can differ between vintages, and group sizes change from day to day.
+  - Ranking within a year. Market swings then enter the groups, and busy days weigh more.
+  - Quintiles. They are steadier but hide the shape.
+- **Left out.** The seven sessions with fewer than 50 firm-sessions, 2023-12-19 to 2023-12-28, hold one firm-session each.
+- **Still to decide:** significance, views without `low_price` and `extreme_move` firm-sessions, splits by year and month, the comparison sets (ADR-015), and the context arm's figure.
+
+**Amendment (2026-12-06, user): six contrasts are tests; everything else is described with intervals.**
+- **The tests,** fixed before any return is joined. Each is the mean over sessions of the daily spread, decile 10 minus decile 1, or of a difference of two spreads taken within each session:
+  1. the spread of vintage y−1 (H1);
+  2. the spread of vintage y minus that of y−1;
+  3. the spread of vintage 2024 minus that of y−1;
+  4. ctx_top5 minus ctx_placebo;
+  5. ctx_top5 minus ctx_none;
+  6. ctx_placebo minus ctx_none.
+
+  Each answers its own question, so no correction for multiple tests is made; the report says that six were fixed in advance. Decile curves, splits, comparison sets and tail views are described with intervals and are not counted as tests.
+- **Intervals.** Every average in the figures gets a 95% interval from a bootstrap over sessions that resamples blocks of 21 consecutive sessions, 2,000 times, with a fixed seed. A paired contrast is differenced within each session first, so the bootstrap keeps the pairing. A test holds when its interval excludes zero.
+- **Why.**
+  - The session is the unit throughout (the constraints above, ADR-021); no firm-session is treated as independent.
+  - Blocks keep short-run persistence between neighbouring sessions, such as news about one firm over several days, which a formula for independent sessions would ignore.
+  - The bootstrap gives an interval for any statistic without assuming a distribution, and returns have fat tails (`verified-facts.md` §9).
+  - The block length is fixed now, so it is not tuned on results.
+  - Scale: random spreads have a standard error of 1.82 bp, so an interval's half-width is about 3.6 bp.
+- **Alternatives.**
+  - A t-statistic over sessions. It assumes independent sessions, and it agrees with the bootstrap when there is no persistence.
+  - A within-session permutation of the scores. It is exact for "no relation within sessions" but answers only test 1.
+  - A regression with clustered errors, which this ADR does not make the presentation.
+
+**Amendment (2026-12-06, user): splits by year and by calendar month, with their reading fixed in advance.**
+- **Decided.** Both splits group sessions, so every session keeps all its firm-sessions and its deciles.
+  - Panel C, by year (2014–2023): the spread of each vintage, and the two gaps y − (y−1) and 2024 − (y−1).
+  - Panel D, by the session's calendar month (January to December, ten years pooled): the same two gaps.
+  - Their intervals come from the same 2,000 resamples as the tests, since every resampled session keeps its date. The splits are described and are not tests.
+  - Precision: a year holds about 250 sessions and a calendar month about 210, so a spread has a standard error of about 5.8 bp by year and 6.3 bp by month. Only large patterns can show.
+- **Reading, fixed before any return is joined.**
+  - *2024 − (y−1) by year.* Vintages 2024 and y−1 each train from scratch on about 100B tokens, from crawls up to their own year (`verified-facts.md` §1). The difference in crawl years shrinks from eleven (2014 news) to two (2023 news). A gap that comes mainly from the general capability of the larger pool should shrink over the years; a gap that comes from knowing year y should not depend on how many years apart the vintages are.
+  - *y − (y−1) by month.* Vintage y holds only pages crawled in year y, so the later a story appears in the year, the less of its aftermath can have entered vintage y. A gap that shrinks through the year comes from what followed the news. A flat gap fits the hypothesis behind vintage y (ADR-002 amendment): the model weighs the most recent year as a whole, not the aftermath of particular events.
+  - *2024 − (y−1) by month* is the control. Vintage 2024 holds the aftermath of every month's news (of 2023 news, most of it), so this gap should be flat across months.
+- **Alternatives.**
+  - No splits. Changes over time and both readings would stay hidden.
+  - Splitting by the news month instead of the session month. The session is mostly the next day, so the two nearly agree, and the session is the unit (ADR-021).
+  - Making the month pattern a seventh test. Its reading depends on when pages were crawled, which is not known precisely, so it stays descriptive.
+
+**Amendment (2026-12-06, user): comparison sets, tails and the context arm's figure.** Each set takes the layout its size allows (`verified-facts.md` §9):
+- **Large sets:** without price-move headlines, without list headlines, and without `low_price` or `extreme_move` firm-sessions. Each keeps at least 50 firm-sessions in every session, so it uses the deciles of the core figure. A table gives the six tests for every set, and small multiples give each set's Panel A.
+- **Small sets:** price-move headlines only, and list headlines only, about 33 firm-sessions per session. Each session is split at its median score into two halves, in the sessions with at least 10 firm-sessions (96–99% of them), and the half-spread of each vintage is described. It is coarser than the decile spread, so it is compared only between vintages within its set.
+- **Price-move kinds:** 4 to 17 firm-sessions per session, too few to split any session. Instead, the share of each kind, and of list headlines, among the headlines of deciles 1 and 10 of the core figure is set against its share overall. A signal carried by price-move headlines would show as kinds crowding the extreme deciles and as a smaller spread without them.
+- **Tails** are handled by the `low_price` and `extreme_move` tags of ADR-019, as the large set above. Returns are not winsorized: winsorizing changes real returns, and at 0.012% of firm-sessions a single move of ±60% adds about 0.08 bp to an average over 2,500 sessions.
+- **The context arm's figure** repeats Panels A and B at vintage y−1, with ctx_none, ctx_top5 and ctx_placebo as the curves, and carries tests 4–6; the large sets give tests 4–6 as well. Its ctx_none uses layout B, so it is not compared with the core figure's y−1 curve (ADR-005).
+- **Alternatives.**
+  - Deciles in the small sets with at least 10 firm-sessions per session: one to three firms per decile, mostly noise.
+  - Pooling sessions into weeks before ranking: market swings of different days would enter the groups.
+  - Spreads for each price-move kind: most sessions cannot form two groups.
+
 ---
 
 ## ADR-007: Keep the Loughran–McDonald dictionary baseline
@@ -172,6 +285,50 @@ Alternative: drop the placebo and score about 323M tokens. Rejected, because the
 **Alternatives:** No non-LLM baseline.
 
 **Why:** A fixed word list carries no knowledge of sample-period outcomes, so it costs almost nothing and gives a reference point for the LLM scores. Pin the dictionary version used.
+
+**Amendment (2026-12-06, user): the word lists as they stood at the end of 2013.**
+- **Decided.**
+  - **Source.** `Loughran-McDonald_MasterDictionary_1993-2025.csv` from SRAF (University of Notre Dame), updated March 2026 and downloaded on 2026-12-06. It is 9,093,460 bytes, with SHA256 `e2d1328682bab7d2187684fb9f5420bb730401c9eefc00daf835edd203f4859d`. The file stays under `data/lm/` and is never committed: the lists are free for academic research, and redistribution is not addressed.
+  - **Rule.** A word is on a list when its flag is a year of 2013 or earlier, or a removal year after 2013. Words added after 2013 are left out.
+- **Alternatives.**
+  - The current lists, with every word added up to 2025.
+  - For each news year y, the lists as of year y−1, mirroring vintage y−1.
+- **Why.**
+  - The baseline is the study's reference that cannot suffer from look-ahead bias (proposal §3). Words added after 2013 entered the lists in updates made during or after the sample period, so the current lists are not free of it by construction. Leaving those words out costs nothing.
+  - One fixed list is one rule for every year. Lists that change by year would let a difference between years come from the list rather than the news.
+- **What the rule changes** (`verified-facts.md` §13).
+  - It leaves out 26 negative words added in 2014, such as CYBERATTACK and MISPRICING.
+  - It keeps 17 words removed in 2020, such as GREAT, CRITICAL and LATE.
+  - The end-2013 lists hold 354 positive and 2,329 negative words.
+- **Known limitation, tolerated.** A removed word shows only its removal year. The 17 words removed in 2020 are assumed to have been on the lists by 2013. Every other flagged word was added in 2009, 2011, 2012 or 2014.
+
+**Amendment (2026-12-06, user): tone per headline, three groups per session, and the LLM compared at matched breadth.** Fixed before any return is joined, from the coverage in `verified-facts.md` §13.
+- **Decided.**
+  - **Headline score.** tone = (P − N) / (P + N), where P and N count the headline's words on the end-2013 positive and negative lists. Words are runs of letters A–Z after upper-casing. A headline with neither scores 0. There is no negation handling, and no word is added to or removed from the lists.
+  - **Firm-session signal.** The mean tone over its headlines (ADR-021).
+  - **Groups.** In each session of the core figure, firm-sessions are split by the sign of their tone: negative, none and positive.
+  - **LM spread.** In each session, the mean excess return over SPY of the positive group minus that of the negative group. It is averaged over sessions, every session weighing the same.
+  - **LLM at matched breadth.** In each session, take n_neg and n_pos, the session's LM group sizes. The LLM side is the n_neg lowest and the n_pos highest firm-sessions by the vintage y−1 score s.
+    - Its spread is taken the same way.
+    - LLM − LM is differenced within each session.
+  - **Intervals.** The block bootstrap of ADR-006, with the pairing kept within sessions. These are described views, not tests.
+  - **Scope.** The full set and the full period. One table gives, each with a 95% interval:
+    - the three LM group means;
+    - the LM spread;
+    - the matched LLM spread;
+    - their difference.
+- **Alternatives.**
+  - **Deciles with ties broken at random.** In a median session 73% of firm-sessions score 0, and in 30% of sessions the negative group is under a tenth. Deciles 1 and 10 would fill with zero-tone firm-sessions picked by the tie-break.
+  - **(P − N) / words.** A word in a long headline would count for less than one in a short headline, a length effect unrelated to direction.
+  - **P − N.** It is unbounded, so in the mean one headline with several list words outweighs the others.
+  - **The LLM's decile spread against the LM's group spread.** The groups differ in size, with LM's median at 13% against 10%, and they vary by session, so the two would not compare like with like.
+  - **Negation handling.** It would touch 0.56% of positive matches.
+  - **Editing the lists for headline language**, such as BREAKS, DISCLOSED or DESPITE. A list tuned on this sample would be neither fixed nor free of look-ahead.
+- **Why.**
+  - **What the baseline asks.** It asks how much of the LLM's spread a fixed word list delivers. For most firm-sessions the list can say only negative, nothing or positive, so its spread is positive minus negative.
+  - **Equal breadth.** The same number of firm-sessions on each side in each session makes LLM − LM a comparison of which firms each method picks, not of how many.
+  - **Vintage y−1.** The dictionary is free of look-ahead. Comparing it with a model that may know the year would mix two questions.
+- **Tolerated.** Every session holds at least 2 firm-sessions on each side, but 19 sessions hold fewer than 5 on one side. They keep their equal weight.
 
 ---
 
@@ -216,11 +373,13 @@ Alternative: drop the placebo and score about 323M tokens. Rejected, because the
 
 **Blocked on / open questions:** The window structure has changed since the proposal (ADR-002, ADR-008). "Per window" will therefore mean per year or per vintage contrast.
 
+**Amendment (2026-12-05, user): masking stays out of the first G4 run.** The run scores the main bundle `e263bf28b39afbd4` and the context arm only. A later masked run must also score its unmasked baseline in the same session (ADR-020). In fp16 each of the two costs about 0.85 h and 11 CU at the three vintages of ADR-002.
+
 ---
 
-## ADR-010 · OPEN: Prompt, label set and numerics for scoring
+## ADR-010: Prompt, label set and numerics for scoring
 
-**Status:** OPEN. The provisional default is the DatedGPT paper's prompt with labels good / bad / neutral, scored from first-token probabilities in bf16, with a fixed length-sorted batch layout.
+**Status:** Settled on 2026-12-05 by the amendments below; OPEN until then. The provisional default was the DatedGPT paper's prompt with labels good / bad / neutral, scored from first-token probabilities in bf16, with a fixed length-sorted batch layout.
 
 **Problem:** The dry run (`verified-facts.md` §4) shows that DatedGPT-2013-instruct does not follow Lopez-Lira & Tang's YES / NO / UNKNOWN instruction. The label tokens get a median probability of 0.001, and the model answers "Good". The paper's prompt verbatim is therefore not a usable replication choice for this model. The DatedGPT paper's own prompt puts 0.999 of the next-token mass on its labels. Separately, bf16 batching changes label probabilities by up to 0.03; fp32 removes this but runs about 3× slower on this Mac.
 
@@ -255,6 +414,32 @@ Alternative: drop the placebo and score about 323M tokens. Rejected, because the
 - **Prompt.** DatedGPT follows it: 0.999 of the next-token mass falls on its labels, against 0.001 with the paper's prompt (amendment above).
 - **Labels.** Each label is one token, so its first-token log-probability is the full label's log-probability. On 64 headlines, the two scorings correlated at 1.0000 (`verified-facts.md` §4).
 - **Numerics.** The spike measured batching noise in label probability (bf16 0.031, fp16 0.006, fp32 0). That noise has to be weighed against cost on the GPU that runs the job, which has not been measured yet.
+
+**Amendment (2026-12-05, user): numerics are fp16, decided from the G4 measurements.** The first measurement session (`colab.md` §4) scored the 2,000-prompt golden unit on G4 in each dtype, against the Mac fp32 reference, before it stopped at the upload test:
+
+| dtype | golden, max difference | layout, max difference | tokens/s at 8,192-token batches |
+|---|---|---|---|
+| fp32 | 5.3e-05 in log-probability | 5.0e-05 | 21,772 |
+| bf16 | 0.050 in probability | 0.061 | 100,911 |
+| fp16 | 0.0061 in probability | 0.0081 | 100,356 |
+
+- **Decided.** Both bundles, the main bundle and the context arm's, are scored in fp16. They run in the same G4 session, which also runs the checks the separate measurement session would have run (`colab.md`).
+- **Alternatives.**
+  - fp32: exact to 5e-05, but 4.6 times slower. Both bundles in one session would take about 9.1 h and 112 CU, against 2.4 h and 30 CU in fp16 (measured speed, the fixed costs in `colab.md`, 12.35 CU/h).
+  - bf16, the provisional default: no faster than fp16, with about eight times its noise.
+- **Why.**
+  - The smallest effect the study reads is the context arm's. Added text moves the precondition's s = q_good − q_bad by 0.108 on average, and the item's own context by 0.142 (layout B, `verified-facts.md` §7). At its worst, fp16 moves a label probability by 0.008, so s by at most about 0.016: a seventh of the smaller effect. The score itself stays open (ADR-003).
+  - bf16's worst case, 0.061 in a label probability and up to about 0.12 in s, is as large as that effect.
+  - fp32's extra precision would change no contrast. It would cost almost four times as much and keep the session almost four times as long, and a lost session restarts from zero (ADR-020).
+- **Known limitation (tolerated).** The golden unit holds vintage-2013 prompts only; on the other vintages fp16 is guarded only by the check that every output is finite.
+
+**Amendment (2026-12-05, user): prompts with a non-finite fp16 value are dropped.**
+- **Decided.** If fp16 gives a value that is not finite for a prompt, the job leaves that prompt out and records it. On the Mac, every row that has a dropped prompt in any of its routes is dropped from all routes of its bundle, every vintage and every arm, so each contrast still compares the same rows. Dropped prompts and rows are counted and reported.
+- **Guard.** If the dropped prompts exceed 0.1% of a bundle's requests, the bundle stops instead and the choice returns to the user. That many drops would point to a systematic failure, and dropping would then remove a systematic part of the sample.
+- **Alternatives.**
+  - Rescore the whole bundle from the start in fp32, as a new run: about 2.9 h and 35 CU for the main bundle, and 7.1 h and 88 CU for the context arm, which might not fit the rest of the session.
+  - Rescore only the affected prompts in fp32, which would mix numerics inside a contrast.
+- **Why.** fp16 gave only finite values on the 2,000 golden prompts and on the sweep units (`colab.md` §4), so drops should be rare. Dropping them keeps the run in one session at no extra cost.
 
 ---
 
@@ -334,6 +519,21 @@ Price-move headlines restate the price rather than report news. They are tagged 
 - API models: no budget.
 
 **Why:** A100 throughput, and CUDA, which enables vLLM (the reason for choosing DatedGPT, ADR-001). Credits must not be spent finding bugs.
+
+**Amendment (2026-12-05, user): G4, driven by the Colab CLI; Drive through its API; HF transformers.** Designed in `colab.md` §1–§7.
+- **GPU: G4** (RTX PRO 6000 Blackwell Server Edition, 96 GB), one session at a time. Throughput comes from larger batches, not parallel sessions. What to do when no G4 can be had is decided with the numerics (ADR-010).
+- **Control: the Colab CLI** (`google-colab-cli`, version pinned), with the web UI as a fallback that runs the same job file. Success is read from the outputs on Drive: release 0.8.0 exits 0 even when the job raises.
+- **Storage: the Drive API; Drive is never mounted.** Each output is confirmed by the checksum Drive reports before its local copy is deleted.
+- **Engine: HF transformers from the Colab image; no vLLM.**
+- **Unattended by default.** After the Drive sign-in at the start, a run needs nobody. The job releases the runtime itself, after a failure too, with no grace period; a reaper process on the VM and a backstop on the Mac release a hung or dead one.
+- **One held session for the measurement and every bundle (2026-12-06, user).** One allocation and one sign-in serve every step; each step attaches to the held runtime, and a finished or failed step waits in its cell for the next one. When someone watches, a failed step keeps the runtime for a fix and a rerun in the same session (`colab.md` §6).
+
+**Why:**
+- **G4.** By projection from datasheet peaks and a third-party rate table (`colab.md` Appendix A), it costs about as much per token as L4 and the A100 in bf16, and in fp32 about 1.3× L4 and a quarter of the A100 or less. It is about four times faster than L4 or more, so a run fits in one session (ADR-020) in every dtype, and its 96 GB holds large batches. With ADR-010 then open between fp32, bf16 and fp16, G4 kept all three affordable. The measurement (`colab.md` §4) replaced these projections: about 21,800 tokens/s in fp32 and 100,000 in bf16 and fp16. The rate itself was 12.35 CU/h on 2026-12-05, 42 % above the table's (`colab.md` A38).
+- **One held session.** Getting a G4 took from half an hour to hours on 2026-12-05 and 2026-12-06, and each allocation needs someone for the sign-in; a held runtime costs its idle minutes, which is less than another queue.
+- **CLI.** It runs a versioned local file on the runtime's kernel and reads the compute-unit balance and rate; the browser is needed only to sign in. `colab auth` hangs in releases 0.8.0 and 0.8.1, so launch signs the runtime in with a cell of its own (`colab.md` §6, A36).
+- **Drive API.** The mount cannot confirm one file: only a flush of everything confirms, and the flush ends the mount. Inside `colab exec`, `drive.mount()` cannot get its consent answered.
+- **HF, not vLLM.** The workload is prefill only, where vLLM's strengths (continuous batching, a paged KV cache, CUDA graphs for decoding) do not apply. Installing vLLM would replace the image's torch in every session, and the provisional bf16 default needs a frozen batch layout (ADR-010), which vLLM's scheduler does not give. vLLM can score label tokens directly, so this is about environment and numerics, not capability; it is reconsidered only if the measured cost exceeds the budget. The reason given above, "CUDA, which enables vLLM", no longer applies; ADR-001's choice of DatedGPT stands on its other reasons.
 
 ---
 
@@ -530,3 +730,33 @@ Still open here: the rule, top 5 by score or the first 5 above a threshold, and 
 **Why:** The window is fixed by ADR-006, and this is the most direct way to measure it with the data we have. Tags keep every row visible, so results can be shown with and without each group.
 
 **Amendment (2026-12-05): IBKR prices fill the gaps (ADR-018 amendment).** With `--fill data/ibkr`, `return_join` adds IBKR bars for the sessions FNSPID lacks. FNSPID rows win, and every `ok` row records `price_source` (`fnspid` or `ibkr`). The alternative above, "ADR-018 rules this out", no longer holds.
+
+---
+
+## ADR-020: Scores compared in one contrast come from one Colab session
+
+**Decided (2026-12-05, user):**
+- A scoring run finishes within one Colab session. Before it starts, a preflight on the GPU shows that it fits in the session's remaining time and in the compute-unit balance, with a 1.2 margin.
+- A run whose runtime is lost starts again from zero in a new session, in every dtype. The unfinished run never enters the study; it only measures the difference between sessions, an input to ADR-010.
+- Every contrast (ADR-002, ADR-005) compares scores from one session, in every dtype, so a bundle holds every arm its contrasts compare. The context-arm bundle holds ctx_none, ctx_top5 and ctx_placebo and is scored in one session (ADR-005 amendments of 2026-12-05).
+
+**Alternatives:**
+- Resume a lost run in a new session. It saves up to one run, but vintages scored in different sessions, possibly on a changed Colab image, would carry that difference into the contrast.
+- In fp32, compare against scores from an earlier session. It saves scoring an arm again, since batching did not move fp32 scores at all; but the contrast then joins two sessions, and cuBLAS does not promise bit-identical results across toolkit versions (`colab.md` A34).
+
+**Why:** In bf16, and less in fp16, scores depend on the GPU type, the batch layout and possibly library versions: batching alone moved label probabilities by up to 0.031 in bf16 and 0.006 in fp16, and not at all in fp32 (`verified-facts.md` §4). The Colab image changes about weekly (`colab.md` A11), so two sessions can differ in environment. Within one session the environment is fixed and the batch layout frozen, so a difference between vintages comes from the vintages. One rule for every dtype also keeps one run folder per contrast, which is what `collect_scores` reads. The rule costs at most one more run when a runtime is lost: in fp16 (ADR-010), at the measured speed and the G4 rate of 2026-12-05 (`colab.md` A38), about 11 CU for the main bundle and 22 CU for the context-arm bundle.
+
+---
+
+## ADR-021: Returns are read per firm and session, from the mean score of the news before it
+
+**Decided (2026-12-06, user):**
+- **Unit.** One observation per (ticker, return session), where the session is the first trading session after the news date (ADR-019). News dated Friday, Saturday and Sunday therefore meets Monday's return once.
+- **Signal.** The mean of the headline scores in that firm-session, taken over rows, so a reprinted story counts as often as it appears (ADR-004). Each comparison set (ADR-015) averages its own headlines only; a firm-session with none of them drops out of that set.
+- **Order of work.** Scores are collected and their label distributions examined per vintage and arm before any return is joined. The score (ADR-003) and the grouping are fixed then, and returns are joined last.
+
+**Alternatives:**
+- One observation per headline, each carrying its firm's return. 58.1% of headlines share their firm-session with another headline, and NVDA's session of 2023-05-26 would count one return 64 times (`verified-facts.md` §9).
+- Averaging over distinct titles. It differs on 2.8% of rows, and ADR-004 keeps repeats as coverage.
+
+**Why:** A return is one draw per firm and session. The question is whether the model's reading of the news before a session predicts that session's return. Counting the return once per headline weights each event by its coverage and makes one draw look like many.
