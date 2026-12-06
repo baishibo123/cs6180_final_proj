@@ -115,6 +115,97 @@ def decile_means(fs: pd.DataFrame, contrast: str, min_n: int = MIN_LARGE) -> pd.
     return m
 
 
+def half_spread(fs: pd.DataFrame, contrast: str, min_n: int = MIN_SMALL) -> pd.Series:
+    """-> per session: mean excess of the upper floor(n/2) minus that of the lower floor(n/2) by score; the middle
+    firm-session of an odd n is left out (small sets, ADR-006)."""
+    d = ranks(fs, contrast, min_n)
+    half = d["n"] // 2
+    upper = d[d["rank"] > d["n"] - half].groupby("session")["excess"].mean()
+    lower = d[d["rank"] <= half].groupby("session")["excess"].mean()
+    return upper - lower
+
+
+def lm_layout(fs: pd.DataFrame, min_n: int = MIN_LARGE) -> pd.DataFrame:
+    """-> per session: mean excess of the LM negative, none and positive groups (sign of the firm-session tone),
+    the LM spread (positive - negative), the vintage y-1 spread at matched breadth (its n_pos highest minus its
+    n_neg lowest firm-sessions by s), their difference, and the group sizes (ADR-007)."""
+    d = fs[fs.groupby("session")["lm"].transform("size") >= min_n]
+    sign = np.sign(d["lm"])
+    g = d.assign(sign=sign).groupby(["session", "sign"])["excess"].mean().unstack()
+    out = pd.DataFrame({k: g[v] if v in g else np.nan for k, v in (("neg", -1.0), ("none", 0.0), ("pos", 1.0))})
+    out["spread"] = out["pos"] - out["neg"]
+    n_neg = (sign < 0).groupby(d["session"]).sum().rename("n_neg")
+    n_pos = (sign > 0).groupby(d["session"]).sum().rename("n_pos")
+    r = ranks(d, "y-1", min_n).join(n_neg, on="session").join(n_pos, on="session")
+    top = r[r["rank"] > r["n"] - r["n_pos"]].groupby("session")["excess"].mean()
+    bottom = r[r["rank"] <= r["n_neg"]].groupby("session")["excess"].mean()
+    out["matched"] = top - bottom
+    out["diff"] = out["matched"] - out["spread"]
+    return out.join(n_neg).join(n_pos)
+
+
+KINDS = ["none", "single_move", "technical", "list", "new_high_low"]
+
+
+def kind_shares(h: pd.DataFrame, fs: pd.DataFrame, contrast: str) -> pd.DataFrame:
+    """-> pooled shares of each price-move kind and of list headlines among the headlines of decile 1, decile 10
+    and all ranked firm-sessions of a contrast's core ranking (ADR-006; no interval)."""
+    r = ranks(fs, contrast, MIN_LARGE)
+    r["decile"] = np.ceil(10 * r["rank"] / r["n"]).astype(int)
+    hh = h[["session", "ticker", "kind", "is_list"]].merge(r[["session", "ticker", "decile"]], on=["session", "ticker"])
+    rows = []
+    for group, x in (("D1", hh[hh["decile"] == 1]), ("D10", hh[hh["decile"] == 10]), ("all", hh)):
+        shares = x["kind"].value_counts(normalize=True)
+        rows += [{"contrast": contrast, "group": group, "tag": f"kind:{k}", "share": float(shares.get(k, 0.0)),
+                  "headlines": len(x)} for k in KINDS]
+        rows.append({"contrast": contrast, "group": group, "tag": "list_headline", "share": float(x["is_list"].mean()),
+                     "headlines": len(x)})
+    return pd.DataFrame(rows)
+
+
+LARGE_SETS = ["all", "no_price_move", "no_list", "no_tails"]
+SMALL_SETS = ["price_move_only", "list_only"]
+
+
+def set_firm_sessions(h: pd.DataFrame, fr: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """The comparison sets of ADR-006: four large and two small. A set averages only its own headlines (ADR-021);
+    no_tails drops firm-sessions tagged low_price or extreme_move (ADR-019)."""
+    fs = firm_sessions(h, fr)
+    return {"all": fs,
+            "no_price_move": firm_sessions(h, fr, h["kind"].eq("none")),
+            "no_list": firm_sessions(h, fr, ~h["is_list"]),
+            "no_tails": fs[~(fs["low_price"] | fs["extreme_move"])].reset_index(drop=True),
+            "price_move_only": firm_sessions(h, fr, h["kind"].ne("none")),
+            "list_only": firm_sessions(h, fr, h["is_list"])}
+
+
+def session_matrix(sets: dict[str, pd.DataFrame]) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """-> (matrix, lm sizes). The matrix has one row per core session (at least 50 usable firm-sessions in the full
+    set) and one column per statistic, named set|contrast|stat or set|test: decile means, spreads (D10 - D1), the
+    six tests differenced within sessions, half-spreads of the small sets, and the LM layout."""
+    cols: dict[str, pd.Series] = {}
+    for name in LARGE_SETS:
+        spreads = {}
+        for c in LLM:
+            d = decile_means(sets[name], c)
+            for k in d.columns:
+                cols[f"{name}|{c}|{k}"] = d[k]
+            spreads[c] = cols[f"{name}|{c}|spread"] = d["D10"] - d["D1"]
+        for t, (a, b) in TESTS.items():
+            cols[f"{name}|{t}"] = spreads[a] if b is None else spreads[a] - spreads[b]
+    for name in SMALL_SETS:
+        for c in ROUTES:
+            cols[f"{name}|{c}|half"] = half_spread(sets[name], c)
+    lm = lm_layout(sets["all"])
+    for k in ("neg", "none", "pos", "spread", "matched", "diff"):
+        cols[f"lm|{k}"] = lm[k]
+    core = cols["all|y-1|spread"].index.sort_values()
+    m = pd.DataFrame(cols)
+    if not m.index.isin(core).all():
+        raise ValueError("a statistic has sessions outside the core sessions")
+    return m.reindex(core), lm[["n_neg", "n_pos"]].reindex(core)
+
+
 def block_indices(n: int, block: int = BLOCK, draws: int = DRAWS, seed: int = SEED) -> np.ndarray:
     """-> (draws, n) session positions: moving blocks of `block` consecutive sessions, starts uniform over the
     n - block + 1 positions, ceil(n / block) blocks concatenated and cut to n."""
@@ -151,19 +242,59 @@ def summarize(m: pd.DataFrame, w: np.ndarray, groups: pd.Series | None = None) -
     return pd.concat(out, ignore_index=True)
 
 
+BP = 1e4
+
+
+def _split(s: pd.DataFrame) -> pd.DataFrame:
+    """Summary rows -> set, contrast, stat columns parsed from 'set|contrast|stat' or 'set|test', returns in bp."""
+    parts = s["stat"].str.split("|", expand=True).reindex(columns=[0, 1, 2])
+    three = parts[2].notna()
+    out = s.assign(set=parts[0], contrast=parts[1].where(three), stat=parts[2].where(three, parts[1]))
+    for c in ("mean", "lo", "hi"):
+        out[c] = out[c] * BP
+    return out[["group", "set", "contrast", "stat", "mean", "lo", "hi", "sessions"]]
+
+
 def run(paths: Paths, out: Path) -> None:
+    """Every table of ADR-006 and ADR-007 -> out/: sessions.parquet (the session matrix), tests.csv, panel_a.csv,
+    panel_b.csv (daily spreads and their cumulative sums), panel_c.csv (by year), panel_d.csv (by calendar month),
+    small_sets.csv, lm.csv, kinds.csv and sets.csv. Returns are in bp; intervals are 95%."""
     t0 = time.time()
     h = headline_table(paths)
     fr = firm_returns(pd.read_parquet(paths.returns))
-    fs = firm_sessions(h, fr)
-    d = decile_means(fs, "y-1")
-    m = pd.DataFrame({"all|t1": d["D10"] - d["D1"]}).sort_index()
+    sets = set_firm_sessions(h, fr)
+    m, lm_sizes = session_matrix(sets)
     w = block_weights(len(m))
-    s = summarize(m, w)
     out.mkdir(parents=True, exist_ok=True)
-    s.to_csv(out / "tests.csv", index=False)
-    print(f"{len(h):,} headlines, {len(fs):,} firm-sessions, {len(m):,} sessions, {time.time() - t0:.0f} s")
-    print(s.to_string(index=False))
+    m.to_parquet(out / "sessions.parquet")
+
+    tot = _split(summarize(m, w)).drop(columns="group")
+    tot[tot["contrast"].isna() & tot["set"].isin(LARGE_SETS)].drop(columns="contrast").to_csv(out / "tests.csv", index=False)
+    tot[tot["stat"].str.fullmatch(r"D\d+|spread")].to_csv(out / "panel_a.csv", index=False)
+    tot[tot["stat"].eq("half")].to_csv(out / "small_sets.csv", index=False)
+    tot[tot["set"].eq("lm")].drop(columns="contrast").to_csv(out / "lm.csv", index=False)
+
+    spreads = m[[f"all|{c}|spread" for c in LLM]].rename(columns=lambda c: c.split("|")[1]) * BP
+    daily = spreads.join(spreads.cumsum().add_prefix("cum_"))
+    daily.index.name = "session"
+    daily.to_csv(out / "panel_b.csv")
+
+    c_cols = [f"all|{c}|spread" for c in ROUTES] + ["all|t2", "all|t3"]
+    by_year = summarize(m[c_cols], w, groups=pd.Series(m.index.year, index=m.index))
+    _split(by_year).rename(columns={"group": "year"}).to_csv(out / "panel_c.csv", index=False)
+    by_month = summarize(m[c_cols], w, groups=pd.Series(m.index.month, index=m.index))
+    _split(by_month).rename(columns={"group": "month"}).sort_values(["stat", "contrast", "month"]).to_csv(
+        out / "panel_d.csv", index=False)
+
+    pd.concat([kind_shares(h, sets["all"], c) for c in ROUTES]).to_csv(out / "kinds.csv", index=False)
+    lm_sizes.describe().T.to_csv(out / "lm_sizes.csv")
+    pd.DataFrame([{"set": k, "firm_sessions": len(v), "headlines": int(v["n_headlines"].sum()),
+                   "sessions_ge_50": int((v.groupby("session").size() >= MIN_LARGE).sum()),
+                   "sessions_ge_10": int((v.groupby("session").size() >= MIN_SMALL).sum()),
+                   "median_per_session": float(v.groupby("session").size().median())}
+                  for k, v in sets.items()]).to_csv(out / "sets.csv", index=False)
+    print(f"{len(h):,} headlines, {len(sets['all']):,} firm-sessions, {len(m):,} sessions, {m.shape[1]} statistics, "
+          f"{time.time() - t0:.0f} s -> {out}")
 
 
 def main() -> None:

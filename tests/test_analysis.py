@@ -5,8 +5,8 @@ Run: .venv/bin/python -m pytest -q tests
 import numpy as np
 import pandas as pd
 
-from pipeline.analysis import (CONTRASTS, block_indices, block_weights, decile_means, firm_sessions, label_score,
-                               ranks, summarize)
+from pipeline.analysis import (CONTRASTS, TESTS, _split, block_indices, block_weights, decile_means, firm_sessions,
+                               half_spread, kind_shares, label_score, lm_layout, ranks, session_matrix, summarize)
 
 
 def _fs(n: int, session: str = "2020-01-02", score=None, excess=None) -> pd.DataFrame:
@@ -76,3 +76,48 @@ def test_summarize_skips_missing_sessions_and_keeps_dates_in_groups():
     assert np.isclose(by.loc[(2020, "b"), "mean"], 1.0)
     w = np.array([[2.0, 0.0, 0.0, 2.0]])                         # a resample holding sessions 1 and 4 twice
     assert np.isclose(summarize(m, w).set_index("stat").loc["a", "lo"], 3.0)
+
+
+def test_half_spread_leaves_the_middle_of_an_odd_session_out():
+    d = _fs(11, excess=[0, 0, 0, 0, 0, 99, 1, 1, 1, 1, 1])     # the middle firm (rank 6) carries 99
+    assert np.isclose(half_spread(d, "y-1", min_n=10).iloc[0], 1.0)
+    assert half_spread(d, "y-1", min_n=12).empty
+
+
+def test_lm_layout_groups_by_tone_sign_and_matches_breadth_on_s():
+    d = _fs(10, excess=[-5, -4, 0, 0, 0, 0, 0, 0, 3, 4])
+    d["lm"] = [-1, 0, 0, 0, 0.5, 0, 0, 0, 0, -0.2]              # 2 negative, 1 positive, 7 none
+    out = lm_layout(d, min_n=10).iloc[0]
+    assert (out["n_neg"], out["n_pos"]) == (2, 1)
+    assert np.isclose(out["neg"], (-5 + 4) / 2) and np.isclose(out["pos"], 0.0)
+    assert np.isclose(out["spread"], 0.5)
+    # s ranks firms 0..9 by index: the 2 lowest hold -5, -4, the 1 highest holds 4
+    assert np.isclose(out["matched"], 4 - (-4.5)) and np.isclose(out["diff"], 8.5 - 0.5)
+
+
+def test_kind_shares_compare_the_extreme_deciles_with_all_ranked_headlines():
+    fs = _fs(50)
+    h = fs[["session", "ticker"]].assign(kind=["single_move"] * 5 + ["none"] * 45, is_list=[False] * 45 + [True] * 5)
+    k = kind_shares(h, fs, "y-1").set_index(["group", "tag"])["share"]
+    assert k[("D1", "kind:single_move")] == 1.0 and k[("all", "kind:single_move")] == 0.1
+    assert k[("D10", "list_headline")] == 1.0 and k[("D1", "list_headline")] == 0.0
+
+
+def test_session_matrix_differences_the_tests_within_sessions():
+    days = pd.bdate_range("2020-01-02", periods=3)
+    parts = []
+    for i, day in enumerate(days):
+        d = _fs(60, session=str(day.date()), excess=np.arange(60) / 100 * (i + 1))
+        d["y"] = -d["y-1"]                                       # vintage y ranks the other way round
+        d["lm"] = np.sign(np.arange(60) - 30.0)
+        d["kind"], d["is_list"] = "none", False
+        parts.append(d)
+    fs = pd.concat(parts, ignore_index=True).assign(n_headlines=1, low_price=False, extreme_move=False)
+    sets = {k: fs for k in ("all", "no_price_move", "no_list", "no_tails", "price_move_only", "list_only")}
+    m, sizes = session_matrix(sets)
+    assert len(m) == 3 and set(TESTS) <= {c.split("|")[1] for c in m.columns if c.startswith("all|t")}
+    assert np.allclose(m["all|t2"], m["all|y|spread"] - m["all|y-1|spread"])
+    assert np.allclose(m["all|t2"], -2 * m["all|y-1|spread"])
+    assert (sizes["n_neg"] == 30).all() and (sizes["n_pos"] == 29).all()
+    parsed = _split(summarize(m[["all|y-1|D1", "all|t1"]], np.ones((2, 3)))).set_index("stat")
+    assert parsed.loc["D1", "contrast"] == "y-1" and pd.isna(parsed.loc["t1", "contrast"])
