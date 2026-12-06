@@ -32,3 +32,4 @@ the poster. The user's words: "你可以一直往下做, 后面应该没有什�
 
 - 16:24 UTC · branch `overnight/2026-12-06-analysis` from `feature/news-filter` (ce0eb75) ·
   `git switch -c` → clean switch, with the changes above carried along unstaged
+- 16:31 UTC · `pipeline/lm_baseline.py` (`load_lists`, `headline_tone`) + `tests/test_lm_baseline.py` · `pytest tests/test_lm_baseline.py` → 4 passed, including the real dictionary giving 354 / 2,329 words
