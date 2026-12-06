@@ -13,8 +13,9 @@ import pyarrow.parquet as pq
 import pytest
 
 from pipeline.bundle import BundleError, check_bundle, pack_bundle, score_table, unit_table
-from pipeline.scoring import (DATEDGPT_PROMPT, build_requests, collect_scores, prompt_key, resolve_spec, row_ids,
-                              sha256_file, spec_sha256, vintage_router)
+from pipeline.scoring import (CONTEXT_PROMPT, DATEDGPT_PROMPT, build_context_requests, build_requests, collect_scores,
+                              context_block, prompt_key, resolve_spec, row_ids, sha256_file, spec_sha256,
+                              vintage_router)
 
 MODEL = Path(__file__).resolve().parents[1] / "models" / "datedgpt-2013-instruct"
 needs_tokenizer = pytest.mark.skipif(not (MODEL / "tokenizer.json").exists(), reason="DatedGPT tokenizer not on disk")
@@ -181,3 +182,51 @@ def test_collect_scores_rejects_an_output_that_differs_from_its_marker(packed, t
     marker.write_text(json.dumps({"rows": 1, "sha256": "0" * 64}))
     with pytest.raises(ValueError, match="sha256"):
         collect_scores(run, bundle, rowmap)
+
+
+def context_headlines() -> pd.DataFrame:
+    """headlines() with another title for u0, the context-only row."""
+    h = headlines()
+    h.loc[h["url"] == "u0", "headline"] = "Alpha opens a plant"
+    return h
+
+
+def contexts(h: pd.DataFrame) -> pd.DataFrame:
+    """u1 and u2 (one prompt) see u0 as top 5 and u4 as placebo; u3 has no top 5; u4 sees u1, then u0."""
+    rid = dict(zip(h["url"], row_ids(h)))
+    rows = [("u1", "ctx_top5", 1, "u0"), ("u2", "ctx_top5", 1, "u0"), ("u1", "ctx_placebo", 1, "u4"),
+            ("u2", "ctx_placebo", 1, "u4"), ("u3", "ctx_placebo", 1, "u4"),
+            ("u4", "ctx_top5", 2, "u0"), ("u4", "ctx_top5", 1, "u1"), ("u4", "ctx_placebo", 1, "u0")]
+    return pd.DataFrame({"row_id": [rid[r[0]] for r in rows], "arm": [r[1] for r in rows],
+                         "slot": np.array([r[2] for r in rows], np.int8), "ctx_row_id": [rid[r[3]] for r in rows]})
+
+
+@needs_tokenizer
+def test_build_context_requests_renders_three_arms_for_vintage_y_minus_1(tok):
+    h, spec = context_headlines(), resolve_spec(CONTEXT_PROMPT, tok)
+    req, rowmap = build_context_requests(h, contexts(h), spec, tok)
+    assert len(rowmap) == 4 * 3 and rowmap.groupby("vintage").size().to_dict() == {2013: 6, 2014: 6}
+    key = rowmap.assign(url=rowmap["row_id"].map(dict(zip(row_ids(h), h["url"])))).set_index(["url", "arm"])["prompt_key"]
+    assert all(key[("u1", a)] == key[("u2", a)] for a in ("ctx_none", "ctx_top5", "ctx_placebo"))  # one prompt
+    assert key[("u3", "ctx_top5")] == key[("u3", "ctx_none")]  # no top 5: the prompt has no block
+    assert key[("u1", "ctx_top5")] != key[("u1", "ctx_placebo")]
+    stored = [x.as_py() for x in req.store]
+    for lines in ([], ["Alpha beats estimates", "Alpha opens a plant"]):  # u4's top 5 is u1 (slot 1), then u0
+        text = CONTEXT_PROMPT.template.format(context=context_block(lines), company="Beta",
+                                              headline="Beta cuts guidance {sharply}")
+        rendered = tok.apply_chat_template([{"role": "user", "content": text}], tokenize=False)
+        assert tok(rendered, add_special_tokens=False)["input_ids"] in stored
+    assert text.startswith("Earlier news:\n- Alpha beats estimates\n- Alpha opens a plant\n\nHeadline: Beta")
+
+
+@needs_tokenizer
+def test_context_bundle_passes_its_checks_only_with_its_contexts(tmp_path, tok):
+    h, spec = context_headlines(), resolve_spec(CONTEXT_PROMPT, tok)
+    ctx = contexts(h)
+    req, rowmap = build_context_requests(h, ctx, spec, tok)
+    bundle = pack_bundle(req, rowmap, spec, _golden(tmp_path, req, spec), tmp_path / "bundles", 10, MODEL)
+    assert check_bundle(bundle, rowmap, h, tok, MODEL, contexts=ctx)["rows"].sum() == len(req.table)
+    with pytest.raises(BundleError, match="contexts table"):
+        check_bundle(bundle, rowmap, h, tok, MODEL)
+    with pytest.raises(BundleError, match="re-rendered prompt differs"):
+        check_bundle(bundle, rowmap, h, tok, MODEL, contexts=ctx.assign(slot=-ctx["slot"]))  # u4's order flips

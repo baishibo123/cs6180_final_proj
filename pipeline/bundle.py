@@ -6,11 +6,15 @@
           manifest.json; the folder is named sha256(manifest.json)[:16]. The RowMap is written next to it and
           never uploaded. check_bundle then re-reads everything from disk.
 
+With --contexts, both commands build the context arm's requests instead (scoring.build_context_requests); its
+prompt spec differs, so it has its own golden folder.
+
 Usage (from the project root):
   .venv/bin/python -m pipeline.bundle golden --headlines data/processed/headlines_20131001_20231231.parquet \
       --model models/datedgpt-2013-instruct --n 2000 --out data/golden
   .venv/bin/python -m pipeline.bundle pack --headlines data/processed/headlines_20131001_20231231.parquet \
       --model models/datedgpt-2013-instruct --golden data/golden/<spec> --unit-tokens 8000000 --out data/bundles
+  (context arm: add --contexts data/processed/contexts_20131001_20231231.parquet to both)
 
 Units of 8M tokens are colab.md §5's choice.
 """
@@ -27,9 +31,10 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from pipeline.scoring import (DATEDGPT_PROMPT, REPOSITORY, SCORE_SCHEMA, UNIT_SCHEMA, VINTAGE_PINS, Requests,
-                              _list_matrix, build_requests, encode, prompt_key, render_prompts, resolve_spec,
-                              row_ids, sha256_file, spec_sha256)
+from pipeline.scoring import (CONTEXT_PROMPT, DATEDGPT_PROMPT, PROMPTS, REPOSITORY, SCORE_SCHEMA, UNIT_SCHEMA,
+                              VINTAGE_PINS, Requests, _list_matrix, build_context_requests, build_requests, encode,
+                              prompt_key, render_context_prompts, render_prompts, resolve_spec, row_ids, sha256_file,
+                              spec_sha256)
 
 GOLDEN_VINTAGE = 2013  # its weights are on the Mac (colab.md §2)
 GOLDEN_FILES = ("inputs.parquet", "reference.parquet", "golden.json")
@@ -171,15 +176,21 @@ def _check_sequences(where: str, t: pa.Table, spec: dict) -> tuple[np.ndarray, l
 
 
 def check_bundle(bundle: Path, rowmap: pd.DataFrame, headlines: pd.DataFrame, tok, tokenizer_dir: Path,
-                 sample: int = 1000) -> pd.DataFrame:
-    """colab.md §2 checks 1-7 plus the golden folder; raises BundleError at the first failure. -> sizes per vintage."""
+                 sample: int = 1000, contexts: pd.DataFrame | None = None) -> pd.DataFrame:
+    """colab.md §2 checks 1-7 plus the golden folder; raises BundleError at the first failure. -> sizes per vintage.
+
+    A context-arm bundle needs the contexts table its prompts were rendered from.
+    """
     data = (bundle / "manifest.json").read_bytes()
     m = json.loads(data)
     spec = m["spec"]
     # 1. identity
     _require(bundle.name == hashlib.sha256(data).hexdigest()[:16], "folder name is not the manifest hash")
     # 6. pins: the spec as this code and tokenizer give it, the tokenizer files, the vintage revisions and weights
-    _require(spec == resolve_spec(DATEDGPT_PROMPT, tok), "manifest spec differs from resolve_spec on this tokenizer")
+    prompt = PROMPTS.get(spec.get("template_id"))
+    _require(prompt is not None and spec == resolve_spec(prompt, tok),
+             "manifest spec differs from resolve_spec on this tokenizer")
+    _require(prompt is not CONTEXT_PROMPT or contexts is not None, "a context-arm bundle needs its contexts table")
     for c in spec["candidates"]:
         _require(tok.convert_ids_to_tokens(c["id"]) == c["piece"] and c["piece"].lstrip("▁") == c["string"],
                  f"candidate {c} does not decode to its string")
@@ -212,7 +223,10 @@ def check_bundle(bundle: Path, rowmap: pd.DataFrame, headlines: pd.DataFrame, to
     # 5. a sample of rows rendered and tokenized again gives exactly the unit's token ids
     rows = rowmap.sample(min(sample, len(rowmap)), random_state=0)
     h = headlines.assign(row_id=row_ids(headlines)).set_index("row_id")
-    texts = render_prompts(h.loc[rows["row_id"], "company"], h.loc[rows["row_id"], "headline"], spec)
+    if prompt is CONTEXT_PROMPT:
+        texts = render_context_prompts(rows, h, contexts[contexts["row_id"].isin(rows["row_id"])], spec)
+    else:
+        texts = render_prompts(h.loc[rows["row_id"], "company"], h.loc[rows["row_id"], "headline"], spec)
     again = encode(texts, tok)
     at = rows.merge(placed, on=["vintage", "prompt_key"], how="left")
     tables = {}
@@ -235,13 +249,15 @@ def check_bundle(bundle: Path, rowmap: pd.DataFrame, headlines: pd.DataFrame, to
                                          MB=("bytes", lambda b: round(b.sum() / 1e6, 1)))
 
 
-def _requests(headlines_path: Path, model_dir: Path):
+def _requests(headlines_path: Path, model_dir: Path, contexts_path: Path | None):
     from transformers import AutoTokenizer
     tok = AutoTokenizer.from_pretrained(model_dir)
-    spec_info = resolve_spec(DATEDGPT_PROMPT, tok)
     headlines = pd.read_parquet(headlines_path, columns=["date", "year", "ticker", "company", "headline", "url"])
-    requests, rowmap = build_requests(headlines, spec_info, tok)
-    return tok, spec_info, headlines, requests, rowmap
+    if contexts_path is None:
+        spec_info = resolve_spec(DATEDGPT_PROMPT, tok)
+        return (tok, spec_info, headlines, None) + build_requests(headlines, spec_info, tok)
+    spec_info, contexts = resolve_spec(CONTEXT_PROMPT, tok), pd.read_parquet(contexts_path)
+    return (tok, spec_info, headlines, contexts) + build_context_requests(headlines, contexts, spec_info, tok)
 
 
 def main() -> None:
@@ -252,16 +268,17 @@ def main() -> None:
         s.add_argument("--headlines", type=Path, required=True)
         s.add_argument("--model", type=Path, required=True, help="vintage-2013 folder: tokenizer, and weights for golden")
         s.add_argument("--out", type=Path, required=True)
+        s.add_argument("--contexts", type=Path, default=None, help="context arm: the contexts table (context_pool)")
     sub.choices["golden"].add_argument("--n", type=int, default=2000)
     sub.choices["pack"].add_argument("--golden", type=Path, required=True)
     sub.choices["pack"].add_argument("--unit-tokens", type=int, required=True)
     a = p.parse_args()
-    tok, spec_info, headlines, requests, rowmap = _requests(a.headlines, a.model)
+    tok, spec_info, headlines, contexts, requests, rowmap = _requests(a.headlines, a.model, a.contexts)
     if a.cmd == "golden":
         print(make_golden(requests, spec_info, a.model, a.n, a.out))
         return
     bundle = pack_bundle(requests, rowmap, spec_info, a.golden, a.out, a.unit_tokens, a.model)
-    sizes = check_bundle(bundle, rowmap, headlines, tok, a.model)
+    sizes = check_bundle(bundle, rowmap, headlines, tok, a.model, contexts=contexts)
     totals = pd.DataFrame(json.loads((bundle / "manifest.json").read_text())["totals"]).T
     print(f"bundle {bundle}: all checks passed")
     print(sizes.join(totals.set_index(totals.index.astype("int16"))[["tokens"]]).to_string())

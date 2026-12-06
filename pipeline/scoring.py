@@ -3,6 +3,8 @@
 build_requests  routes each headline row to its vintages (ADR-002), renders the DatedGPT prompt (ADR-010),
                 tokenizes it once, since one tokenizer serves every vintage (colab.md A18), and keeps one
                 request per (vintage, token sequence).
+build_context_requests  does the same for the context arm (ADR-005 amendments): every row rendered once per
+                CONTEXT_ARMS condition in layout B, scored by vintage y-1 only.
 collect_scores  joins Colab's raw outputs back to the rows. It derives no score (ADR-003).
 
 pipeline/bundle.py packs the requests into the bundle that goes to Colab and checks it.
@@ -63,6 +65,19 @@ DATEDGPT_PROMPT = PromptSpec(
     candidates=("good", "bad", "neutral", "Good", "Bad"),
     top_k=10,
 )
+
+# The context arm's prompt, layout B (ADR-005 amendment): context block, headline, the question last. {context}
+# is context_block(...): empty for ctx_none, so that condition is layout B without a block.
+CONTEXT_PROMPT = PromptSpec(
+    template_id="datedgpt-paper-context-b",
+    template=("{context}Headline: {headline}\n\n"
+              "Classify this news headline as either good, or bad, or neutral for the stock price of {company}."),
+    labels=DATEDGPT_PROMPT.labels,
+    candidates=DATEDGPT_PROMPT.candidates,
+    top_k=DATEDGPT_PROMPT.top_k,
+)
+PROMPTS = {p.template_id: p for p in (DATEDGPT_PROMPT, CONTEXT_PROMPT)}
+CONTEXT_ARMS = ("ctx_none", "ctx_top5", "ctx_placebo")  # ADR-005 amendment: one bundle, one session
 
 
 @dataclass
@@ -153,6 +168,26 @@ def render_prompts(company, headline, spec_info: dict) -> list[str]:
     return [p + t.format(company=c, headline=h) + s for c, h in zip(company, headline)]
 
 
+def context_block(lines) -> str:
+    """'Earlier news:' and one '- ' line per context headline, then a blank line; empty without context."""
+    return "Earlier news:\n" + "".join(f"- {t}\n" for t in lines) + "\n" if len(lines) else ""
+
+
+def render_context_prompts(rows: pd.DataFrame, by_id: pd.DataFrame, contexts: pd.DataFrame, spec_info: dict) -> list[str]:
+    """rows(row_id, arm) -> chat-wrapped context-arm prompts.
+
+    by_id: headline rows indexed by row_id (company, headline). contexts(row_id, arm, slot, ctx_row_id) lists each
+    (row, arm)'s context headlines; slot 1 comes first. A (row, arm) without contexts rows gets no block.
+    """
+    t, p, s = spec_info["template"], spec_info["chat_prefix"], spec_info["chat_suffix"]
+    c = contexts.sort_values(["row_id", "arm", "slot"])
+    c = c.assign(text=by_id.loc[c["ctx_row_id"], "headline"].to_numpy())
+    lines = c.groupby(["row_id", "arm"], sort=False)["text"].agg(list).to_dict()
+    company, headline = by_id.loc[rows["row_id"], "company"].to_numpy(), by_id.loc[rows["row_id"], "headline"].to_numpy()
+    return [p + t.format(context=context_block(lines.get((r, a), ())), company=co, headline=hl) + s
+            for r, a, co, hl in zip(rows["row_id"], rows["arm"], company, headline)]
+
+
 def encode(texts: list[str], tok, chunk: int = 100_000) -> pa.ListArray:
     """Token ids of each text, as an Arrow list<int32> array."""
     lengths, parts = [], []
@@ -166,21 +201,9 @@ def encode(texts: list[str], tok, chunk: int = 100_000) -> pa.ListArray:
     return pa.ListArray.from_arrays(pa.array(offsets), pa.array(values))
 
 
-def build_requests(headlines: pd.DataFrame, spec_info: dict, tok) -> tuple[Requests, pd.DataFrame]:
-    """-> Requests, one per (vintage, prompt_key), and rowmap(row_id, ticker, date, arm, vintage, prompt_key).
-
-    Identical prompts are tokenized and scored once; the rows stay separate (colab.md §1).
-    """
-    h = headlines.reset_index(drop=True)
-    rid = row_ids(h)
-    if rid.duplicated().any():
-        raise ValueError("row_id is not unique: (ticker, date, url) repeats, or a 64-bit hash collided")
-    routes = vintage_router(h["year"])
-    pos = routes["pos"].to_numpy()
-    scored = np.unique(pos)
-    codes, pairs = pd.MultiIndex.from_arrays([h["company"].to_numpy()[scored],
-                                              h["headline"].to_numpy()[scored]]).factorize()
-    texts = render_prompts(pairs.get_level_values(0), pairs.get_level_values(1), spec_info)
+def _dedup_requests(texts: list[str], code: np.ndarray, vintage: np.ndarray, tok) -> tuple[Requests, np.ndarray]:
+    """Distinct prompt texts, and each route's text code and vintage -> Requests, one per (vintage, prompt_key),
+    and each route's prompt_key. Tokenizes every text once; two texts with one key must be one token sequence."""
     seqs = encode(texts, tok)
     offs, vals = seqs.offsets.to_numpy(), seqs.values.to_numpy()
     keys = np.fromiter((prompt_key(vals[offs[i]:offs[i + 1]]) for i in range(len(texts))), dtype=np.int64,
@@ -190,17 +213,65 @@ def build_requests(headlines: pd.DataFrame, spec_info: dict, tok) -> tuple[Reque
         j = first[inverse[i]]
         if not np.array_equal(vals[offs[i]:offs[i + 1]], vals[offs[j]:offs[j + 1]]):
             raise ValueError(f"prompt_key collision: {texts[i]!r} vs {texts[j]!r}")
-    code_of_pos = np.full(len(h), -1)
-    code_of_pos[scored] = codes
-    seq = inverse[code_of_pos[pos]]
-    rowmap = pd.DataFrame({"row_id": rid.to_numpy()[pos], "ticker": h["ticker"].to_numpy()[pos],
-                           "date": h["date"].to_numpy()[pos], "arm": "base", "vintage": routes["vintage"].to_numpy(),
-                           "prompt_key": ukeys[seq]})
-    table = pd.DataFrame({"vintage": routes["vintage"].to_numpy(), "seq": seq}).drop_duplicates()
+    seq = inverse[code]
+    table = pd.DataFrame({"vintage": vintage, "seq": seq}).drop_duplicates()
     table["prompt_key"] = ukeys[table["seq"].to_numpy()]
     table["n_tokens"] = np.diff(offs)[first][table["seq"].to_numpy()].astype("int32")
     table = table.sort_values(["vintage", "n_tokens", "prompt_key"]).reset_index(drop=True)
-    return Requests(table[["vintage", "prompt_key", "n_tokens", "seq"]], seqs.take(pa.array(first))), rowmap
+    return Requests(table[["vintage", "prompt_key", "n_tokens", "seq"]], seqs.take(pa.array(first))), ukeys[seq]
+
+
+def _unique_row_ids(h: pd.DataFrame) -> pd.Series:
+    rid = row_ids(h)
+    if rid.duplicated().any():
+        raise ValueError("row_id is not unique: (ticker, date, url) repeats, or a 64-bit hash collided")
+    return rid
+
+
+def build_requests(headlines: pd.DataFrame, spec_info: dict, tok) -> tuple[Requests, pd.DataFrame]:
+    """-> Requests, one per (vintage, prompt_key), and rowmap(row_id, ticker, date, arm, vintage, prompt_key).
+
+    Identical prompts are tokenized and scored once; the rows stay separate (colab.md §1).
+    """
+    h = headlines.reset_index(drop=True)
+    rid = _unique_row_ids(h)
+    routes = vintage_router(h["year"])
+    pos = routes["pos"].to_numpy()
+    scored = np.unique(pos)
+    codes, pairs = pd.MultiIndex.from_arrays([h["company"].to_numpy()[scored],
+                                              h["headline"].to_numpy()[scored]]).factorize()
+    texts = render_prompts(pairs.get_level_values(0), pairs.get_level_values(1), spec_info)
+    code_of_pos = np.full(len(h), -1)
+    code_of_pos[scored] = codes
+    requests, keys = _dedup_requests(texts, code_of_pos[pos], routes["vintage"].to_numpy(), tok)
+    rowmap = pd.DataFrame({"row_id": rid.to_numpy()[pos], "ticker": h["ticker"].to_numpy()[pos],
+                           "date": h["date"].to_numpy()[pos], "arm": "base", "vintage": routes["vintage"].to_numpy(),
+                           "prompt_key": keys})
+    return requests, rowmap
+
+
+def build_context_requests(headlines: pd.DataFrame, contexts: pd.DataFrame, spec_info: dict,
+                           tok) -> tuple[Requests, pd.DataFrame]:
+    """-> Requests, one per (vintage, prompt_key), and rowmap(row_id, ticker, date, arm, vintage, prompt_key).
+
+    Every row dated FIRST_SCORED_YEAR or later is rendered once per CONTEXT_ARMS arm, with its context headlines
+    from contexts(row_id, arm, slot, ctx_row_id), and scored by vintage y-1 only (ADR-005).
+    """
+    h = headlines.reset_index(drop=True)
+    rid = _unique_row_ids(h)
+    free = vintage_router(h["year"])
+    free = free[free["vintage"] != EXPOSED_VINTAGE]  # the lookahead-free vintage only
+    pos, n = free["pos"].to_numpy(), len(CONTEXT_ARMS)
+    routes = pd.DataFrame({"row_id": np.tile(rid.to_numpy()[pos], n), "arm": np.repeat(CONTEXT_ARMS, len(pos)),
+                           "pos": np.tile(pos, n), "vintage": np.tile(free["vintage"].to_numpy(), n)})
+    texts = render_context_prompts(routes, h.set_index(rid), contexts, spec_info)
+    code, uniq = pd.factorize(pd.Series(texts, dtype=object))
+    requests, keys = _dedup_requests(list(uniq), code, routes["vintage"].to_numpy(), tok)
+    p = routes["pos"].to_numpy()
+    rowmap = pd.DataFrame({"row_id": routes["row_id"].to_numpy(), "ticker": h["ticker"].to_numpy()[p],
+                           "date": h["date"].to_numpy()[p], "arm": routes["arm"].to_numpy(),
+                           "vintage": routes["vintage"].to_numpy(), "prompt_key": keys})
+    return requests, rowmap
 
 
 def _list_matrix(col: pa.ChunkedArray, width: int, what: str) -> np.ndarray:
