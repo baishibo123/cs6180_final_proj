@@ -6,21 +6,21 @@ the poster. The user's words: "你可以一直往下做, 后面应该没有什�
 
 ## Checklist
 
-- [ ] `pipeline/lm_baseline.py`: end-2013 lists with the SHA256 pin, and headline tone (ADR-007)
-- [ ] `pipeline/analysis.py` per DESIGN.md, with tests
-- [ ] Returns joined per firm-session, usable returns only (ADR-019, ADR-021)
-- [ ] Core figure: Panel A, the decile means of y−1, y and 2024, and Panel B, the daily spread and
+- [x] `pipeline/lm_baseline.py`: end-2013 lists with the SHA256 pin, and headline tone (ADR-007)
+- [x] `pipeline/analysis.py` per DESIGN.md, with tests
+- [x] Returns joined per firm-session, usable returns only (ADR-019, ADR-021)
+- [x] Core figure: Panel A, the decile means of y−1, y and 2024, and Panel B, the daily spread and
       its cumulative sum (ADR-006)
-- [ ] The six tests, with block-bootstrap intervals (ADR-006)
-- [ ] Panel C by year and Panel D by calendar month, read by the rules fixed in advance (ADR-006)
-- [ ] Large sets: the six tests and Panel A for `no_price_move`, `no_list` and `no_tails`
+- [x] The six tests, with block-bootstrap intervals (ADR-006)
+- [x] Panel C by year and Panel D by calendar month, read by the rules fixed in advance (ADR-006)
+- [x] Large sets: the six tests and Panel A for `no_price_move`, `no_list` and `no_tails`
       (ADR-006)
-- [ ] Small sets: half-spreads for `price_move_only` and `list_only` (ADR-006)
-- [ ] Price-move kinds in deciles 1 and 10 against overall (ADR-006)
-- [ ] Context figure: Panels A and B for the three arms, with tests 4–6 (ADR-006)
-- [ ] LM baseline table: groups, spread, matched y−1, difference (ADR-007)
-- [ ] Figures (`docs/figures/`)
-- [ ] Results document for the report, the slides and the poster (`docs/results.md`)
+- [x] Small sets: half-spreads for `price_move_only` and `list_only` (ADR-006)
+- [x] Price-move kinds in deciles 1 and 10 against overall (ADR-006)
+- [x] Context figure: Panels A and B for the three arms, with tests 4–6 (ADR-006)
+- [x] LM baseline table: groups, spread, matched y−1, difference (ADR-007)
+- [x] Figures (`docs/figures/`)
+- [x] Results document for the report, the slides and the poster (`docs/results.md`)
 
 ## Not staged (from before tonight; see OPEN-QUESTIONS Q2)
 
@@ -36,3 +36,4 @@ the poster. The user's words: "你可以一直往下做, 后面应该没有什�
 - 16:44 UTC · walking skeleton `pipeline/analysis.py` (headline_table → firm_sessions → decile_means → block_weights → summarize) + `tests/test_analysis.py` · `python -m pipeline.analysis` → 1,224,856 headlines, 734,998 firm-sessions, 2,507 sessions, test 1 = 9.06 bp [4.26, 13.87]; independent recomputation with the same decile rule → 9.057 bp; `pytest tests/test_analysis.py` → 6 passed
 - 17:05 UTC · all layers in `pipeline/analysis.py`: six sets, all six LLM contrasts, tests 1–6, half-spreads, LM layout, kind shares, panels B–D, CSV outputs · `python -m pipeline.analysis` → 300 statistics over 2,507 sessions in 9 s, tables in `data/results/`; `pytest tests` → all pass (14 in the two new files)
 - 17:40 UTC · `pipeline/figures.py`, 11 SVG figures (`docs/figures/`) with 2x PNG copies rasterized by `sips` (Quick Look cropped the drawing, so it was dropped) + `tests/test_figures.py` · `python -m pipeline.figures` → 11 SVG + 11 PNG; each PNG opened and checked by eye (tick decimals fixed after fig8 showed −12 for −12.5); `pytest tests` → all pass
+- 18:05 UTC · `docs/results.md`: summary, design table, every table of ADR-006/ADR-007 with intervals, the reading rules applied, exposure, limits, and figure and slide material · tables generated from `data/results/*.csv` by script, not typed; each claim rechecked against the CSVs (four wording or number fixes, one wrong denominator 283 → 279)
