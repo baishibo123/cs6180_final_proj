@@ -1,115 +1,617 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1500" viewBox="0 0 1600 1500">
-<rect width="1600" height="1500" fill="#ffffff"/>
-<g font-family="system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" style="font-variant-numeric: tabular-nums">
-<text x="40.0" y="46.0" font-size="28" fill="#191919" text-anchor="start" font-weight="600">The six tests in every large comparison set</text>
-<text x="40.0" y="78.0" font-size="19" fill="#666666" text-anchor="start" font-weight="400">All firm-sessions in bold; the other sets are described, not tested (ADR-006)</text>
-<line x1="746.7" y1="130.0" x2="746.7" y2="1390.0" stroke="#e7e7e7" stroke-width="1" stroke-opacity="1.0" stroke-linecap="round"/>
-<text x="746.7" y="1420.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">−5</text>
-<line x1="882.2" y1="130.0" x2="882.2" y2="1390.0" stroke="#e7e7e7" stroke-width="1" stroke-opacity="1.0" stroke-linecap="round"/>
-<text x="882.2" y="1420.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">0</text>
-<line x1="1017.8" y1="130.0" x2="1017.8" y2="1390.0" stroke="#e7e7e7" stroke-width="1" stroke-opacity="1.0" stroke-linecap="round"/>
-<text x="1017.8" y="1420.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">5</text>
-<line x1="1153.4" y1="130.0" x2="1153.4" y2="1390.0" stroke="#e7e7e7" stroke-width="1" stroke-opacity="1.0" stroke-linecap="round"/>
-<text x="1153.4" y="1420.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">10</text>
-<line x1="1288.9" y1="130.0" x2="1288.9" y2="1390.0" stroke="#e7e7e7" stroke-width="1" stroke-opacity="1.0" stroke-linecap="round"/>
-<text x="1288.9" y="1420.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">15</text>
-<line x1="882.2" y1="130.0" x2="882.2" y2="1390.0" stroke="#9a9a9a" stroke-width="1.5" stroke-opacity="1.0" stroke-linecap="round"/>
-<text x="995.0" y="1454.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">Spread or difference of spreads (bp)</text>
-<text x="40.0" y="162.2" font-size="19" fill="#191919" text-anchor="start" font-weight="600">1  Spread of vintage y−1</text>
-<line x1="997.7" y1="156.2" x2="1258.4" y2="156.2" stroke="#191919" stroke-width="3" stroke-opacity="0.85" stroke-linecap="round"/>
-<circle cx="1127.8" cy="156.2" r="6" fill="#191919" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="162.2" font-size="17" fill="#191919" text-anchor="start" font-weight="400">9.1  [4.3, 13.9]</text>
-<text x="40.0" y="214.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">      Without price-move headlines</text>
-<line x1="1000.9" y1="208.8" x2="1255.9" y2="208.8" stroke="#7a7a7a" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
-<circle cx="1125.9" cy="208.8" r="5" fill="#7a7a7a" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="214.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">9.0  [4.4, 13.8]</text>
-<text x="40.0" y="267.2" font-size="17" fill="#666666" text-anchor="start" font-weight="400">      Without list headlines</text>
-<line x1="975.3" y1="261.2" x2="1255.6" y2="261.2" stroke="#7a7a7a" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
-<circle cx="1116.3" cy="261.2" r="5" fill="#7a7a7a" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="267.2" font-size="17" fill="#666666" text-anchor="start" font-weight="400">8.6  [3.4, 13.8]</text>
-<text x="40.0" y="319.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">      Without low-price or extreme-move firm-sessions</text>
-<line x1="954.8" y1="313.8" x2="1179.7" y2="313.8" stroke="#7a7a7a" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
-<circle cx="1066.7" cy="313.8" r="5" fill="#7a7a7a" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="319.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">6.8  [2.7, 11.0]</text>
-<text x="40.0" y="372.2" font-size="19" fill="#191919" text-anchor="start" font-weight="600">2  Vintage y − vintage y−1</text>
-<line x1="769.0" y1="366.2" x2="934.5" y2="366.2" stroke="#191919" stroke-width="3" stroke-opacity="0.85" stroke-linecap="round"/>
-<circle cx="851.0" cy="366.2" r="6" fill="#191919" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="372.2" font-size="17" fill="#191919" text-anchor="start" font-weight="400">−1.2  [−4.2, 1.9]</text>
-<text x="40.0" y="424.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">      Without price-move headlines</text>
-<line x1="774.5" y1="418.8" x2="953.4" y2="418.8" stroke="#7a7a7a" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
-<circle cx="866.1" cy="418.8" r="5" fill="#7a7a7a" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="424.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">−0.6  [−4.0, 2.6]</text>
-<text x="40.0" y="477.2" font-size="17" fill="#666666" text-anchor="start" font-weight="400">      Without list headlines</text>
-<line x1="802.0" y1="471.2" x2="978.5" y2="471.2" stroke="#7a7a7a" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
-<circle cx="890.5" cy="471.2" r="5" fill="#7a7a7a" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="477.2" font-size="17" fill="#666666" text-anchor="start" font-weight="400">0.3  [−3.0, 3.6]</text>
-<text x="40.0" y="529.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">      Without low-price or extreme-move firm-sessions</text>
-<line x1="787.5" y1="523.8" x2="921.9" y2="523.8" stroke="#7a7a7a" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
-<circle cx="851.9" cy="523.8" r="5" fill="#7a7a7a" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="529.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">−1.1  [−3.5, 1.5]</text>
-<text x="40.0" y="582.2" font-size="19" fill="#191919" text-anchor="start" font-weight="600">3  Vintage 2024 − vintage y−1</text>
-<line x1="812.1" y1="576.2" x2="946.7" y2="576.2" stroke="#191919" stroke-width="3" stroke-opacity="0.85" stroke-linecap="round"/>
-<circle cx="880.7" cy="576.2" r="6" fill="#191919" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="582.2" font-size="17" fill="#191919" text-anchor="start" font-weight="400">−0.1  [−2.6, 2.4]</text>
-<text x="40.0" y="634.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">      Without price-move headlines</text>
-<line x1="796.5" y1="628.8" x2="935.1" y2="628.8" stroke="#7a7a7a" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
-<circle cx="866.5" cy="628.8" r="5" fill="#7a7a7a" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="634.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">−0.6  [−3.2, 1.9]</text>
-<text x="40.0" y="687.2" font-size="17" fill="#666666" text-anchor="start" font-weight="400">      Without list headlines</text>
-<line x1="830.5" y1="681.2" x2="973.1" y2="681.2" stroke="#7a7a7a" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
-<circle cx="902.7" cy="681.2" r="5" fill="#7a7a7a" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="687.2" font-size="17" fill="#666666" text-anchor="start" font-weight="400">0.8  [−1.9, 3.4]</text>
-<text x="40.0" y="739.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">      Without low-price or extreme-move firm-sessions</text>
-<line x1="819.4" y1="733.8" x2="941.0" y2="733.8" stroke="#7a7a7a" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
-<circle cx="880.5" cy="733.8" r="5" fill="#7a7a7a" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="739.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">−0.1  [−2.3, 2.2]</text>
-<text x="40.0" y="792.2" font-size="19" fill="#191919" text-anchor="start" font-weight="600">4  Top-5 context − placebo</text>
-<line x1="779.0" y1="786.2" x2="930.4" y2="786.2" stroke="#191919" stroke-width="3" stroke-opacity="0.85" stroke-linecap="round"/>
-<circle cx="855.0" cy="786.2" r="6" fill="#191919" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="792.2" font-size="17" fill="#191919" text-anchor="start" font-weight="400">−1.0  [−3.8, 1.8]</text>
-<text x="40.0" y="844.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">      Without price-move headlines</text>
-<line x1="773.7" y1="838.8" x2="924.2" y2="838.8" stroke="#7a7a7a" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
-<circle cx="846.7" cy="838.8" r="5" fill="#7a7a7a" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="844.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">−1.3  [−4.0, 1.5]</text>
-<text x="40.0" y="897.2" font-size="17" fill="#666666" text-anchor="start" font-weight="400">      Without list headlines</text>
-<line x1="733.0" y1="891.2" x2="879.3" y2="891.2" stroke="#7a7a7a" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
-<circle cx="805.9" cy="891.2" r="5" fill="#7a7a7a" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="897.2" font-size="17" fill="#666666" text-anchor="start" font-weight="400">−2.8  [−5.5, −0.1]</text>
-<text x="40.0" y="949.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">      Without low-price or extreme-move firm-sessions</text>
-<line x1="739.5" y1="943.8" x2="862.2" y2="943.8" stroke="#7a7a7a" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
-<circle cx="800.4" cy="943.8" r="5" fill="#7a7a7a" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="949.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">−3.0  [−5.3, −0.7]</text>
-<text x="40.0" y="1002.2" font-size="19" fill="#191919" text-anchor="start" font-weight="600">5  Top-5 context − no context</text>
-<line x1="752.9" y1="996.2" x2="899.3" y2="996.2" stroke="#191919" stroke-width="3" stroke-opacity="0.85" stroke-linecap="round"/>
-<circle cx="826.4" cy="996.2" r="6" fill="#191919" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="1002.2" font-size="17" fill="#191919" text-anchor="start" font-weight="400">−2.1  [−4.8, 0.6]</text>
-<text x="40.0" y="1054.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">      Without price-move headlines</text>
-<line x1="745.0" y1="1048.8" x2="908.6" y2="1048.8" stroke="#7a7a7a" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
-<circle cx="824.5" cy="1048.8" r="5" fill="#7a7a7a" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="1054.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">−2.1  [−5.1, 1.0]</text>
-<text x="40.0" y="1107.2" font-size="17" fill="#666666" text-anchor="start" font-weight="400">      Without list headlines</text>
-<line x1="737.6" y1="1101.2" x2="890.0" y2="1101.2" stroke="#7a7a7a" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
-<circle cx="815.7" cy="1101.2" r="5" fill="#7a7a7a" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="1107.2" font-size="17" fill="#666666" text-anchor="start" font-weight="400">−2.5  [−5.3, 0.3]</text>
-<text x="40.0" y="1159.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">      Without low-price or extreme-move firm-sessions</text>
-<line x1="731.6" y1="1153.8" x2="860.5" y2="1153.8" stroke="#7a7a7a" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
-<circle cx="795.5" cy="1153.8" r="5" fill="#7a7a7a" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="1159.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">−3.2  [−5.6, −0.8]</text>
-<text x="40.0" y="1212.2" font-size="19" fill="#191919" text-anchor="start" font-weight="600">6  Placebo − no context</text>
-<line x1="791.2" y1="1206.2" x2="917.2" y2="1206.2" stroke="#191919" stroke-width="3" stroke-opacity="0.85" stroke-linecap="round"/>
-<circle cx="853.7" cy="1206.2" r="6" fill="#191919" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="1212.2" font-size="17" fill="#191919" text-anchor="start" font-weight="400">−1.1  [−3.4, 1.3]</text>
-<text x="40.0" y="1264.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">      Without price-move headlines</text>
-<line x1="792.7" y1="1258.8" x2="933.6" y2="1258.8" stroke="#7a7a7a" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
-<circle cx="860.1" cy="1258.8" r="5" fill="#7a7a7a" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="1264.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">−0.8  [−3.3, 1.9]</text>
-<text x="40.0" y="1317.2" font-size="17" fill="#666666" text-anchor="start" font-weight="400">      Without list headlines</text>
-<line x1="820.5" y1="1311.2" x2="955.9" y2="1311.2" stroke="#7a7a7a" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
-<circle cx="892.0" cy="1311.2" r="5" fill="#7a7a7a" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="1317.2" font-size="17" fill="#666666" text-anchor="start" font-weight="400">0.4  [−2.3, 2.7]</text>
-<text x="40.0" y="1369.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">      Without low-price or extreme-move firm-sessions</text>
-<line x1="822.6" y1="1363.8" x2="929.3" y2="1363.8" stroke="#7a7a7a" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
-<circle cx="877.3" cy="1363.8" r="5" fill="#7a7a7a" stroke="#ffffff" stroke-width="2"/>
-<text x="1306.0" y="1369.8" font-size="17" fill="#666666" text-anchor="start" font-weight="400">−0.2  [−2.2, 1.7]</text>
-</g>
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1044.96665pt" height="819.885pt" viewBox="0 0 1044.96665 819.885" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-06T10:25:37.978750</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 819.885 
+L 1044.96665 819.885 
+L 1044.96665 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 279.441875 768.96 
+L 929.961875 768.96 
+L 929.961875 68.4 
+L 279.441875 68.4 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="line2d_1">
+    <path d="M 478.112688 768.96 
+L 478.112688 68.4 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #9a9a9a; stroke-width: 1.1; stroke-linecap: square"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_2">
+      <path d="M 325.923743 768.96 
+L 325.923743 68.4 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #e7e7e7; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_3">
+      <defs>
+       <path id="ma0c18a7ba5" d="M 0 0 
+L 0 3.5 
+" style="stroke: #666666; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#ma0c18a7ba5" x="325.923743" y="768.96" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_1">
+      <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #666666" x="325.923743" y="787.384" transform="rotate(-0 325.923743 787.384)">−5</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_4">
+      <path d="M 478.112688 768.96 
+L 478.112688 68.4 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #e7e7e7; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_5">
+      <g>
+       <use xlink:href="#ma0c18a7ba5" x="478.112688" y="768.96" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_2">
+      <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #666666" x="478.112688" y="787.384" transform="rotate(-0 478.112688 787.384)">0</text>
+     </g>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_6">
+      <path d="M 630.301632 768.96 
+L 630.301632 68.4 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #e7e7e7; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_7">
+      <g>
+       <use xlink:href="#ma0c18a7ba5" x="630.301632" y="768.96" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_3">
+      <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #666666" x="630.301632" y="787.384" transform="rotate(-0 630.301632 787.384)">5</text>
+     </g>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_8">
+      <path d="M 782.490577 768.96 
+L 782.490577 68.4 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #e7e7e7; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_9">
+      <g>
+       <use xlink:href="#ma0c18a7ba5" x="782.490577" y="768.96" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_4">
+      <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #666666" x="782.490577" y="787.384" transform="rotate(-0 782.490577 787.384)">10</text>
+     </g>
+    </g>
+    <g id="text_5">
+     <text style="font-size: 13px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #666666" x="604.701875" y="806.316" transform="rotate(-0 604.701875 806.316)">Spread or difference of spreads (bp)</text>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_10"/>
+     <g id="text_6">
+      <text style="font-weight: 700; font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #191919" x="275.941875" y="94.348033" transform="rotate(-0 275.941875 94.348033)">1  Spread of vintage y−1</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_11"/>
+     <g id="text_7">
+      <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #666666" x="275.941875" y="122.921508" transform="rotate(-0 275.941875 122.921508)">Without price-move headlines</text>
+     </g>
+    </g>
+    <g id="ytick_3">
+     <g id="line2d_12"/>
+     <g id="text_8">
+      <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #666666" x="275.941875" y="151.632984" transform="rotate(-0 275.941875 151.632984)">Without list headlines</text>
+     </g>
+    </g>
+    <g id="ytick_4">
+     <g id="line2d_13"/>
+     <g id="text_9">
+      <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #666666" x="275.941875" y="180.344459" transform="rotate(-0 275.941875 180.344459)">Without low-price or extreme-move firm-sessions</text>
+     </g>
+    </g>
+    <g id="ytick_5">
+     <g id="line2d_14"/>
+     <g id="text_10">
+      <text style="font-weight: 700; font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #191919" x="275.941875" y="209.193934" transform="rotate(-0 275.941875 209.193934)">2  Vintage y − vintage y−1</text>
+     </g>
+    </g>
+    <g id="ytick_6">
+     <g id="line2d_15"/>
+     <g id="text_11">
+      <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #666666" x="275.941875" y="237.76741" transform="rotate(-0 275.941875 237.76741)">Without price-move headlines</text>
+     </g>
+    </g>
+    <g id="ytick_7">
+     <g id="line2d_16"/>
+     <g id="text_12">
+      <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #666666" x="275.941875" y="266.478885" transform="rotate(-0 275.941875 266.478885)">Without list headlines</text>
+     </g>
+    </g>
+    <g id="ytick_8">
+     <g id="line2d_17"/>
+     <g id="text_13">
+      <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #666666" x="275.941875" y="295.190361" transform="rotate(-0 275.941875 295.190361)">Without low-price or extreme-move firm-sessions</text>
+     </g>
+    </g>
+    <g id="ytick_9">
+     <g id="line2d_18"/>
+     <g id="text_14">
+      <text style="font-weight: 700; font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #191919" x="275.941875" y="324.039836" transform="rotate(-0 275.941875 324.039836)">3  Vintage 2024 − vintage y−1</text>
+     </g>
+    </g>
+    <g id="ytick_10">
+     <g id="line2d_19"/>
+     <g id="text_15">
+      <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #666666" x="275.941875" y="352.613311" transform="rotate(-0 275.941875 352.613311)">Without price-move headlines</text>
+     </g>
+    </g>
+    <g id="ytick_11">
+     <g id="line2d_20"/>
+     <g id="text_16">
+      <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #666666" x="275.941875" y="381.324787" transform="rotate(-0 275.941875 381.324787)">Without list headlines</text>
+     </g>
+    </g>
+    <g id="ytick_12">
+     <g id="line2d_21"/>
+     <g id="text_17">
+      <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #666666" x="275.941875" y="410.036262" transform="rotate(-0 275.941875 410.036262)">Without low-price or extreme-move firm-sessions</text>
+     </g>
+    </g>
+    <g id="ytick_13">
+     <g id="line2d_22"/>
+     <g id="text_18">
+      <text style="font-weight: 700; font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #191919" x="275.941875" y="438.885738" transform="rotate(-0 275.941875 438.885738)">4  Top-5 context − placebo</text>
+     </g>
+    </g>
+    <g id="ytick_14">
+     <g id="line2d_23"/>
+     <g id="text_19">
+      <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #666666" x="275.941875" y="467.459213" transform="rotate(-0 275.941875 467.459213)">Without price-move headlines</text>
+     </g>
+    </g>
+    <g id="ytick_15">
+     <g id="line2d_24"/>
+     <g id="text_20">
+      <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #666666" x="275.941875" y="496.170689" transform="rotate(-0 275.941875 496.170689)">Without list headlines</text>
+     </g>
+    </g>
+    <g id="ytick_16">
+     <g id="line2d_25"/>
+     <g id="text_21">
+      <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #666666" x="275.941875" y="524.882164" transform="rotate(-0 275.941875 524.882164)">Without low-price or extreme-move firm-sessions</text>
+     </g>
+    </g>
+    <g id="ytick_17">
+     <g id="line2d_26"/>
+     <g id="text_22">
+      <text style="font-weight: 700; font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #191919" x="275.941875" y="553.731639" transform="rotate(-0 275.941875 553.731639)">5  Top-5 context − no context</text>
+     </g>
+    </g>
+    <g id="ytick_18">
+     <g id="line2d_27"/>
+     <g id="text_23">
+      <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #666666" x="275.941875" y="582.305115" transform="rotate(-0 275.941875 582.305115)">Without price-move headlines</text>
+     </g>
+    </g>
+    <g id="ytick_19">
+     <g id="line2d_28"/>
+     <g id="text_24">
+      <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #666666" x="275.941875" y="611.01659" transform="rotate(-0 275.941875 611.01659)">Without list headlines</text>
+     </g>
+    </g>
+    <g id="ytick_20">
+     <g id="line2d_29"/>
+     <g id="text_25">
+      <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #666666" x="275.941875" y="639.728066" transform="rotate(-0 275.941875 639.728066)">Without low-price or extreme-move firm-sessions</text>
+     </g>
+    </g>
+    <g id="ytick_21">
+     <g id="line2d_30"/>
+     <g id="text_26">
+      <text style="font-weight: 700; font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #191919" x="275.941875" y="668.577541" transform="rotate(-0 275.941875 668.577541)">6  Placebo − no context</text>
+     </g>
+    </g>
+    <g id="ytick_22">
+     <g id="line2d_31"/>
+     <g id="text_27">
+      <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #666666" x="275.941875" y="697.151016" transform="rotate(-0 275.941875 697.151016)">Without price-move headlines</text>
+     </g>
+    </g>
+    <g id="ytick_23">
+     <g id="line2d_32"/>
+     <g id="text_28">
+      <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #666666" x="275.941875" y="725.862492" transform="rotate(-0 275.941875 725.862492)">Without list headlines</text>
+     </g>
+    </g>
+    <g id="ytick_24">
+     <g id="line2d_33"/>
+     <g id="text_29">
+      <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #666666" x="275.941875" y="754.573967" transform="rotate(-0 275.941875 754.573967)">Without low-price or extreme-move firm-sessions</text>
+     </g>
+    </g>
+   </g>
+   <g id="LineCollection_1">
+    <path d="M 607.708188 88.498033 
+L 900.392784 88.498033 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #191919; stroke-opacity: 0.9; stroke-width: 3"/>
+   </g>
+   <g id="LineCollection_2">
+    <path d="M 611.355286 117.209508 
+L 897.638656 117.209508 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #7a7a7a; stroke-opacity: 0.45; stroke-width: 2.2"/>
+   </g>
+   <g id="LineCollection_3">
+    <path d="M 582.556389 145.920984 
+L 897.203191 145.920984 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #7a7a7a; stroke-opacity: 0.45; stroke-width: 2.2"/>
+   </g>
+   <g id="LineCollection_4">
+    <path d="M 559.607085 174.632459 
+L 811.999385 174.632459 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #7a7a7a; stroke-opacity: 0.45; stroke-width: 2.2"/>
+   </g>
+   <g id="LineCollection_5">
+    <path d="M 351.012094 203.343934 
+L 536.758576 203.343934 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #191919; stroke-opacity: 0.9; stroke-width: 3"/>
+   </g>
+   <g id="LineCollection_6">
+    <path d="M 357.136219 232.05541 
+L 557.985049 232.05541 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #7a7a7a; stroke-opacity: 0.45; stroke-width: 2.2"/>
+   </g>
+   <g id="LineCollection_7">
+    <path d="M 388.074873 260.766885 
+L 586.193642 260.766885 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #7a7a7a; stroke-opacity: 0.45; stroke-width: 2.2"/>
+   </g>
+   <g id="LineCollection_8">
+    <path d="M 371.790915 289.478361 
+L 522.656092 289.478361 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #7a7a7a; stroke-opacity: 0.45; stroke-width: 2.2"/>
+   </g>
+   <g id="LineCollection_9">
+    <path d="M 399.366984 318.189836 
+L 550.49093 318.189836 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #191919; stroke-opacity: 0.9; stroke-width: 3"/>
+   </g>
+   <g id="LineCollection_10">
+    <path d="M 381.857709 346.901311 
+L 537.41464 346.901311 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #7a7a7a; stroke-opacity: 0.45; stroke-width: 2.2"/>
+   </g>
+   <g id="LineCollection_11">
+    <path d="M 419.996793 375.612787 
+L 580.083369 375.612787 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #7a7a7a; stroke-opacity: 0.45; stroke-width: 2.2"/>
+   </g>
+   <g id="LineCollection_12">
+    <path d="M 407.559068 404.324262 
+L 544.092893 404.324262 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #7a7a7a; stroke-opacity: 0.45; stroke-width: 2.2"/>
+   </g>
+   <g id="LineCollection_13">
+    <path d="M 362.192702 433.035738 
+L 532.235245 433.035738 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #191919; stroke-opacity: 0.9; stroke-width: 3"/>
+   </g>
+   <g id="LineCollection_14">
+    <path d="M 356.241814 461.747213 
+L 525.237388 461.747213 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #7a7a7a; stroke-opacity: 0.45; stroke-width: 2.2"/>
+   </g>
+   <g id="LineCollection_15">
+    <path d="M 310.617224 490.458689 
+L 474.822235 490.458689 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #7a7a7a; stroke-opacity: 0.45; stroke-width: 2.2"/>
+   </g>
+   <g id="LineCollection_16">
+    <path d="M 317.828787 519.170164 
+L 455.650116 519.170164 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #7a7a7a; stroke-opacity: 0.45; stroke-width: 2.2"/>
+   </g>
+   <g id="LineCollection_17">
+    <path d="M 332.949242 547.881639 
+L 497.310896 547.881639 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #191919; stroke-opacity: 0.9; stroke-width: 3"/>
+   </g>
+   <g id="LineCollection_18">
+    <path d="M 324.008243 576.593115 
+L 507.755584 576.593115 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #7a7a7a; stroke-opacity: 0.45; stroke-width: 2.2"/>
+   </g>
+   <g id="LineCollection_19">
+    <path d="M 315.715449 605.30459 
+L 486.858408 605.30459 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #7a7a7a; stroke-opacity: 0.45; stroke-width: 2.2"/>
+   </g>
+   <g id="LineCollection_20">
+    <path d="M 309.010966 634.016066 
+L 453.675046 634.016066 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #7a7a7a; stroke-opacity: 0.45; stroke-width: 2.2"/>
+   </g>
+   <g id="LineCollection_21">
+    <path d="M 375.88773 662.727541 
+L 517.35496 662.727541 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #191919; stroke-opacity: 0.9; stroke-width: 3"/>
+   </g>
+   <g id="LineCollection_22">
+    <path d="M 377.627285 691.439016 
+L 535.815451 691.439016 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #7a7a7a; stroke-opacity: 0.45; stroke-width: 2.2"/>
+   </g>
+   <g id="LineCollection_23">
+    <path d="M 408.810761 720.150492 
+L 560.817851 720.150492 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #7a7a7a; stroke-opacity: 0.45; stroke-width: 2.2"/>
+   </g>
+   <g id="LineCollection_24">
+    <path d="M 411.142699 748.861967 
+L 530.927529 748.861967 
+" clip-path="url(#p3518ea881b)" style="fill: none; stroke: #7a7a7a; stroke-opacity: 0.45; stroke-width: 2.2"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 279.441875 768.96 
+L 929.961875 768.96 
+" style="fill: none; stroke: #9a9a9a; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_34">
+    <defs>
+     <path id="m14af82cc69" d="M 0 4.5 
+C 1.193414 4.5 2.338109 4.025852 3.181981 3.181981 
+C 4.025852 2.338109 4.5 1.193414 4.5 0 
+C 4.5 -1.193414 4.025852 -2.338109 3.181981 -3.181981 
+C 2.338109 -4.025852 1.193414 -4.5 0 -4.5 
+C -1.193414 -4.5 -2.338109 -4.025852 -3.181981 -3.181981 
+C -4.025852 -2.338109 -4.5 -1.193414 -4.5 0 
+C -4.5 1.193414 -4.025852 2.338109 -3.181981 3.181981 
+C -2.338109 4.025852 -1.193414 4.5 0 4.5 
+z
+" style="stroke: #ffffff; stroke-width: 1.5"/>
+    </defs>
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m14af82cc69" x="753.797472" y="88.498033" style="fill: #191919; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_30">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="942.972275" y="92.932033" transform="rotate(-0 942.972275 92.932033)">9.1  [4.3, 13.9]</text>
+   </g>
+   <g id="line2d_35">
+    <defs>
+     <path id="m3de945ece1" d="M 0 3.5 
+C 0.928211 3.5 1.81853 3.131218 2.474874 2.474874 
+C 3.131218 1.81853 3.5 0.928211 3.5 0 
+C 3.5 -0.928211 3.131218 -1.81853 2.474874 -2.474874 
+C 1.81853 -3.131218 0.928211 -3.5 0 -3.5 
+C -0.928211 -3.5 -1.81853 -3.131218 -2.474874 -2.474874 
+C -3.131218 -1.81853 -3.5 -0.928211 -3.5 0 
+C -3.5 0.928211 -3.131218 1.81853 -2.474874 2.474874 
+C -1.81853 3.131218 -0.928211 3.5 0 3.5 
+z
+" style="stroke: #ffffff; stroke-width: 1.5"/>
+    </defs>
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m3de945ece1" x="751.641922" y="117.209508" style="fill: #7a7a7a; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_31">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="942.972275" y="121.643508" transform="rotate(-0 942.972275 121.643508)">9.0  [4.4, 13.8]</text>
+   </g>
+   <g id="line2d_36">
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m3de945ece1" x="740.835165" y="145.920984" style="fill: #7a7a7a; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_32">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="942.972275" y="150.354984" transform="rotate(-0 942.972275 150.354984)">8.6  [3.4, 13.8]</text>
+   </g>
+   <g id="line2d_37">
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m3de945ece1" x="685.205451" y="174.632459" style="fill: #7a7a7a; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_33">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="942.972275" y="179.066459" transform="rotate(-0 942.972275 179.066459)">6.8  [2.7, 11.0]</text>
+   </g>
+   <g id="line2d_38">
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m14af82cc69" x="443.00583" y="203.343934" style="fill: #191919; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_34">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="942.972275" y="207.777934" transform="rotate(-0 942.972275 207.777934)">−1.2  [−4.2, 1.9]</text>
+   </g>
+   <g id="line2d_39">
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m3de945ece1" x="459.946045" y="232.05541" style="fill: #7a7a7a; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_35">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="942.972275" y="236.48941" transform="rotate(-0 942.972275 236.48941)">−0.6  [−4.0, 2.6]</text>
+   </g>
+   <g id="line2d_40">
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m3de945ece1" x="487.336277" y="260.766885" style="fill: #7a7a7a; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_36">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="942.972275" y="265.200885" transform="rotate(-0 942.972275 265.200885)">0.3  [−3.0, 3.6]</text>
+   </g>
+   <g id="line2d_41">
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m3de945ece1" x="444.098065" y="289.478361" style="fill: #7a7a7a; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_37">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="942.972275" y="293.912361" transform="rotate(-0 942.972275 293.912361)">−1.1  [−3.5, 1.5]</text>
+   </g>
+   <g id="line2d_42">
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m14af82cc69" x="476.35773" y="318.189836" style="fill: #191919; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_38">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="942.972275" y="322.623836" transform="rotate(-0 942.972275 322.623836)">−0.1  [−2.6, 2.4]</text>
+   </g>
+   <g id="line2d_43">
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m3de945ece1" x="460.447887" y="346.901311" style="fill: #7a7a7a; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_39">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="942.972275" y="351.335311" transform="rotate(-0 942.972275 351.335311)">−0.6  [−3.2, 1.9]</text>
+   </g>
+   <g id="line2d_44">
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m3de945ece1" x="501.121082" y="375.612787" style="fill: #7a7a7a; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_40">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="942.972275" y="380.046787" transform="rotate(-0 942.972275 380.046787)">0.8  [−1.9, 3.4]</text>
+   </g>
+   <g id="line2d_45">
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m3de945ece1" x="476.144338" y="404.324262" style="fill: #7a7a7a; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_41">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="942.972275" y="408.758262" transform="rotate(-0 942.972275 408.758262)">−0.1  [−2.3, 2.2]</text>
+   </g>
+   <g id="line2d_46">
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m14af82cc69" x="447.47984" y="433.035738" style="fill: #191919; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_42">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="942.972275" y="437.469738" transform="rotate(-0 942.972275 437.469738)">−1.0  [−3.8, 1.8]</text>
+   </g>
+   <g id="line2d_47">
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m3de945ece1" x="438.219392" y="461.747213" style="fill: #7a7a7a; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_43">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="942.972275" y="466.181213" transform="rotate(-0 942.972275 466.181213)">−1.3  [−4.0, 1.5]</text>
+   </g>
+   <g id="line2d_48">
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m3de945ece1" x="392.433095" y="490.458689" style="fill: #7a7a7a; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_44">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="942.972275" y="494.892689" transform="rotate(-0 942.972275 494.892689)">−2.8  [−5.5, −0.1]</text>
+   </g>
+   <g id="line2d_49">
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m3de945ece1" x="386.287653" y="519.170164" style="fill: #7a7a7a; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_45">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="942.972275" y="523.604164" transform="rotate(-0 942.972275 523.604164)">−3.0  [−5.3, −0.7]</text>
+   </g>
+   <g id="line2d_50">
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m14af82cc69" x="415.405026" y="547.881639" style="fill: #191919; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_46">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="942.972275" y="552.315639" transform="rotate(-0 942.972275 552.315639)">−2.1  [−4.8, 0.6]</text>
+   </g>
+   <g id="line2d_51">
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m3de945ece1" x="413.345675" y="576.593115" style="fill: #7a7a7a; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_47">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="942.972275" y="581.027115" transform="rotate(-0 942.972275 581.027115)">−2.1  [−5.1, 1.0]</text>
+   </g>
+   <g id="line2d_52">
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m3de945ece1" x="403.365512" y="605.30459" style="fill: #7a7a7a; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_48">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="942.972275" y="609.73859" transform="rotate(-0 942.972275 609.73859)">−2.5  [−5.3, 0.3]</text>
+   </g>
+   <g id="line2d_53">
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m3de945ece1" x="380.757454" y="634.016066" style="fill: #7a7a7a; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_49">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="942.972275" y="638.450066" transform="rotate(-0 942.972275 638.450066)">−3.2  [−5.6, −0.8]</text>
+   </g>
+   <g id="line2d_54">
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m14af82cc69" x="446.037873" y="662.727541" style="fill: #191919; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_50">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="942.972275" y="667.161541" transform="rotate(-0 942.972275 667.161541)">−1.1  [−3.4, 1.3]</text>
+   </g>
+   <g id="line2d_55">
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m3de945ece1" x="453.238971" y="691.439016" style="fill: #7a7a7a; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_51">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="942.972275" y="695.873016" transform="rotate(-0 942.972275 695.873016)">−0.8  [−3.3, 1.9]</text>
+   </g>
+   <g id="line2d_56">
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m3de945ece1" x="489.045105" y="720.150492" style="fill: #7a7a7a; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_52">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="942.972275" y="724.584492" transform="rotate(-0 942.972275 724.584492)">0.4  [−2.3, 2.7]</text>
+   </g>
+   <g id="line2d_57">
+    <g clip-path="url(#p3518ea881b)">
+     <use xlink:href="#m3de945ece1" x="472.582489" y="748.861967" style="fill: #7a7a7a; stroke: #ffffff; stroke-width: 1.5"/>
+    </g>
+   </g>
+   <g id="text_53">
+    <text style="font-size: 12px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="942.972275" y="753.295967" transform="rotate(-0 942.972275 753.295967)">−0.2  [−2.2, 1.7]</text>
+   </g>
+  </g>
+  <g id="text_54">
+   <text style="font-weight: 700; font-size: 19px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #191919" x="173.673875" y="29.325" transform="rotate(-0 173.673875 29.325)">The six tests in every large comparison set</text>
+  </g>
+  <g id="text_55">
+   <text style="font-size: 13px; font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #666666" x="173.673875" y="49.816" transform="rotate(-0 173.673875 49.816)">All firm-sessions in bold; the other sets are described, not tested (ADR-006)</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p3518ea881b">
+   <rect x="279.441875" y="68.4" width="650.52" height="700.56"/>
+  </clipPath>
+ </defs>
 </svg>

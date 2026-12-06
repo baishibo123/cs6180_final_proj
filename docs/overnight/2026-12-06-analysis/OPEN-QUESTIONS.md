@@ -11,7 +11,7 @@ Sorted by revert cost × failure cost, highest first.
 - **If wrong:** a draft in the wrong template is rework. This surfaces when you start the report.
 - **Revert cost:** none, since nothing was drafted.
 
-### Q1: Figures without matplotlib
+### Q1: Figures without matplotlib (resolved 2026-12-06: you chose matplotlib)
 - **Chose for now:** dependency-free SVG written by `pipeline/figures.py`, with PNG copies rasterized by
   macOS `sips` at twice the size (Quick Look cropped wide SVGs). matplotlib is not installed in `.venv` or in any Python on this
   machine outside WiseTrade. Installing it needs your permission (it is a download).

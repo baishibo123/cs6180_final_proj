@@ -113,3 +113,4 @@ A set averages only its own headlines. A firm-session with none of them drops ou
 ## Changes during the night
 
 - 17:40 UTC · `to_png` rasterizes with `sips` (CoreSVG) at twice the size instead of Quick Look, whose thumbnail renderer cropped and shifted wide SVGs. `figures.py` also gained `fig_tests` (core and all sets), `fig_sets`, `fig_lm` and `fig_small_sets`, all over the same CSVs.
+- after the morning review · `figures.py` rewritten with matplotlib 3.11.2, installed into `.venv` with `uv pip` at your request. The same 11 figures and names, each as SVG, PDF and 200-dpi PNG; the hand-written SVG toolkit is gone.

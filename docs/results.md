@@ -1,8 +1,8 @@
 # Results (2026-12-06)
 
 This is the source for the report, the slides and the poster. Every number below comes from
-`data/results/*.csv`, written by `pipeline.analysis`. Every figure is in `docs/figures/` as SVG, with
-a PNG copy at twice the size.
+`data/results/*.csv`, written by `pipeline.analysis`. Every figure is in `docs/figures/`, drawn with
+matplotlib as SVG (slides, poster), PDF (LaTeX report) and PNG at 200 dpi.
 
 - **Fixed in advance.** The design, the six tests and the reading rules for the splits were fixed
   before any return was joined (ADR-003, ADR-006, ADR-007, ADR-021).
