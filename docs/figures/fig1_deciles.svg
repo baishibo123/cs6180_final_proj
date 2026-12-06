@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<rect width="1600" height="900" fill="#ffffff"/>
+<g font-family="system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" style="font-variant-numeric: tabular-nums">
+<text x="130.0" y="46.0" font-size="28" fill="#191919" text-anchor="start" font-weight="600">Next-session excess return by news decile</text>
+<text x="130.0" y="78.0" font-size="19" fill="#666666" text-anchor="start" font-weight="400">Mean over sessions, bp over SPY's same-session return; bars are 95% intervals</text>
+<line x1="130.0" y1="122.0" x2="156.0" y2="122.0" stroke="#257de0" stroke-width="2.5" stroke-opacity="1.0" stroke-linecap="round"/>
+<circle cx="143.0" cy="122.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="164.0" y="128.0" font-size="18" fill="#666666" text-anchor="start" font-weight="400">Vintage y−1 (free of look-ahead)</text>
+<line x1="514.8" y1="122.0" x2="540.8" y2="122.0" stroke="#f47230" stroke-width="2.5" stroke-opacity="1.0" stroke-linecap="round"/>
+<circle cx="527.8" cy="122.0" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="548.8" y="128.0" font-size="18" fill="#666666" text-anchor="start" font-weight="400">Vintage y (knows the news year)</text>
+<line x1="889.7" y1="122.0" x2="915.7" y2="122.0" stroke="#00b894" stroke-width="2.5" stroke-opacity="1.0" stroke-linecap="round"/>
+<circle cx="902.7" cy="122.0" r="4.5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="923.7" y="128.0" font-size="18" fill="#666666" text-anchor="start" font-weight="400">Vintage 2024 (knows every year)</text>
+<line x1="130.0" y1="723.1" x2="1560.0" y2="723.1" stroke="#e7e7e7" stroke-width="1" stroke-opacity="1.0" stroke-linecap="round"/>
+<text x="118.0" y="729.1" font-size="18" fill="#666666" text-anchor="end" font-weight="400">−15</text>
+<line x1="130.0" y1="572.7" x2="1560.0" y2="572.7" stroke="#e7e7e7" stroke-width="1" stroke-opacity="1.0" stroke-linecap="round"/>
+<text x="118.0" y="578.7" font-size="18" fill="#666666" text-anchor="end" font-weight="400">−10</text>
+<line x1="130.0" y1="422.3" x2="1560.0" y2="422.3" stroke="#e7e7e7" stroke-width="1" stroke-opacity="1.0" stroke-linecap="round"/>
+<text x="118.0" y="428.3" font-size="18" fill="#666666" text-anchor="end" font-weight="400">−5</text>
+<line x1="130.0" y1="271.9" x2="1560.0" y2="271.9" stroke="#e7e7e7" stroke-width="1" stroke-opacity="1.0" stroke-linecap="round"/>
+<text x="118.0" y="277.9" font-size="18" fill="#666666" text-anchor="end" font-weight="400">0</text>
+<line x1="130.0" y1="271.9" x2="1560.0" y2="271.9" stroke="#9a9a9a" stroke-width="1.5" stroke-opacity="1.0" stroke-linecap="round"/>
+<text x="52.0" y="465.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400" transform="rotate(-90 52.0 465.0)">Excess return (bp)</text>
+<text x="201.5" y="790.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">1</text>
+<text x="344.5" y="790.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">2</text>
+<text x="487.5" y="790.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">3</text>
+<text x="630.5" y="790.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">4</text>
+<text x="773.5" y="790.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">5</text>
+<text x="916.5" y="790.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">6</text>
+<text x="1059.5" y="790.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">7</text>
+<text x="1202.5" y="790.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">8</text>
+<text x="1345.5" y="790.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">9</text>
+<text x="1488.5" y="790.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">10</text>
+<text x="845.0" y="826.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">News decile within the session (1 = worst news, 10 = best)</text>
+<line x1="175.5" y1="716.7" x2="175.5" y2="481.8" stroke="#257de0" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="318.5" y1="583.2" x2="318.5" y2="410.0" stroke="#257de0" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="461.5" y1="545.8" x2="461.5" y2="377.0" stroke="#257de0" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="604.5" y1="515.2" x2="604.5" y2="334.5" stroke="#257de0" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="747.5" y1="501.8" x2="747.5" y2="298.8" stroke="#257de0" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="890.5" y1="420.6" x2="890.5" y2="210.7" stroke="#257de0" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="1033.5" y1="619.9" x2="1033.5" y2="372.9" stroke="#257de0" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="1176.5" y1="486.6" x2="1176.5" y2="299.4" stroke="#257de0" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="1319.5" y1="552.9" x2="1319.5" y2="338.5" stroke="#257de0" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="1462.5" y1="438.4" x2="1462.5" y2="221.4" stroke="#257de0" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<polyline points="175.5,598.9 318.5,496.0 461.5,455.9 604.5,424.5 747.5,387.7 890.5,315.4 1033.5,485.5 1176.5,389.0 1319.5,436.3 1462.5,326.5" fill="none" stroke="#257de0" stroke-width="2.0" stroke-opacity="0.9" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="175.5" cy="598.9" r="5.0" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="318.5" cy="496.0" r="5.0" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="461.5" cy="455.9" r="5.0" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="604.5" cy="424.5" r="5.0" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="747.5" cy="387.7" r="5.0" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="890.5" cy="315.4" r="5.0" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1033.5" cy="485.5" r="5.0" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1176.5" cy="389.0" r="5.0" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1319.5" cy="436.3" r="5.0" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1462.5" cy="326.5" r="5.0" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<line x1="201.5" y1="703.4" x2="201.5" y2="484.4" stroke="#f47230" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="344.5" y1="606.9" x2="344.5" y2="419.9" stroke="#f47230" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="487.5" y1="541.9" x2="487.5" y2="375.8" stroke="#f47230" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="630.5" y1="487.6" x2="630.5" y2="295.4" stroke="#f47230" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="773.5" y1="500.7" x2="773.5" y2="306.5" stroke="#f47230" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="916.5" y1="512.7" x2="916.5" y2="334.5" stroke="#f47230" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="1059.5" y1="496.3" x2="1059.5" y2="296.9" stroke="#f47230" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="1202.5" y1="511.9" x2="1202.5" y2="299.1" stroke="#f47230" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="1345.5" y1="521.4" x2="1345.5" y2="299.4" stroke="#f47230" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="1488.5" y1="460.8" x2="1488.5" y2="253.9" stroke="#f47230" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<polyline points="201.5,591.5 344.5,513.4 487.5,456.5 630.5,388.6 773.5,395.8 916.5,416.0 1059.5,397.4 1202.5,400.2 1345.5,405.6 1488.5,353.8" fill="none" stroke="#f47230" stroke-width="2.0" stroke-opacity="0.9" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="201.5" cy="591.5" r="5.0" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="344.5" cy="513.4" r="5.0" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="487.5" cy="456.5" r="5.0" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="630.5" cy="388.6" r="5.0" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="773.5" cy="395.8" r="5.0" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="916.5" cy="416.0" r="5.0" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1059.5" cy="397.4" r="5.0" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1202.5" cy="400.2" r="5.0" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1345.5" cy="405.6" r="5.0" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1488.5" cy="353.8" r="5.0" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<line x1="227.5" y1="719.3" x2="227.5" y2="494.3" stroke="#00b894" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="370.5" y1="627.5" x2="370.5" y2="459.0" stroke="#00b894" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="513.5" y1="582.5" x2="513.5" y2="408.3" stroke="#00b894" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="656.5" y1="477.4" x2="656.5" y2="283.0" stroke="#00b894" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="799.5" y1="510.2" x2="799.5" y2="328.0" stroke="#00b894" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="942.5" y1="456.1" x2="942.5" y2="246.5" stroke="#00b894" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="1085.5" y1="491.8" x2="1085.5" y2="274.5" stroke="#00b894" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="1228.5" y1="499.8" x2="1228.5" y2="305.3" stroke="#00b894" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="1371.5" y1="532.4" x2="1371.5" y2="335.9" stroke="#00b894" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="1514.5" y1="451.7" x2="1514.5" y2="225.9" stroke="#00b894" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<polyline points="227.5,605.9 370.5,539.6 513.5,489.7 656.5,378.2 799.5,412.2 942.5,350.0 1085.5,376.2 1228.5,402.4 1371.5,427.2 1514.5,335.2" fill="none" stroke="#00b894" stroke-width="2.0" stroke-opacity="0.9" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="227.5" cy="605.9" r="5.0" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="370.5" cy="539.6" r="5.0" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="513.5" cy="489.7" r="5.0" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="656.5" cy="378.2" r="5.0" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="799.5" cy="412.2" r="5.0" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="942.5" cy="350.0" r="5.0" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1085.5" cy="376.2" r="5.0" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1228.5" cy="402.4" r="5.0" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1371.5" cy="427.2" r="5.0" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1514.5" cy="335.2" r="5.0" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+</g>
+</svg>

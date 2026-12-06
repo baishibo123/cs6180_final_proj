@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<rect width="1600" height="900" fill="#ffffff"/>
+<g font-family="system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" style="font-variant-numeric: tabular-nums">
+<text x="130.0" y="46.0" font-size="28" fill="#191919" text-anchor="start" font-weight="600">Gaps to vintage y−1 by calendar month (Panel D)</text>
+<text x="130.0" y="78.0" font-size="19" fill="#666666" text-anchor="start" font-weight="400">Sessions of 2014–2023 pooled by month, bp; bars are 95% intervals</text>
+<line x1="130.0" y1="122.0" x2="156.0" y2="122.0" stroke="#f47230" stroke-width="2.5" stroke-opacity="1.0" stroke-linecap="round"/>
+<circle cx="143.0" cy="122.0" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="164.0" y="128.0" font-size="18" fill="#666666" text-anchor="start" font-weight="400">y − (y−1)</text>
+<line x1="287.1" y1="122.0" x2="313.1" y2="122.0" stroke="#00b894" stroke-width="2.5" stroke-opacity="1.0" stroke-linecap="round"/>
+<circle cx="300.1" cy="122.0" r="4.5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="321.1" y="128.0" font-size="18" fill="#666666" text-anchor="start" font-weight="400">2024 − (y−1)</text>
+<line x1="130.0" y1="641.9" x2="1560.0" y2="641.9" stroke="#e7e7e7" stroke-width="1" stroke-opacity="1.0" stroke-linecap="round"/>
+<text x="118.0" y="647.9" font-size="18" fill="#666666" text-anchor="end" font-weight="400">−20</text>
+<line x1="130.0" y1="471.0" x2="1560.0" y2="471.0" stroke="#e7e7e7" stroke-width="1" stroke-opacity="1.0" stroke-linecap="round"/>
+<text x="118.0" y="477.0" font-size="18" fill="#666666" text-anchor="end" font-weight="400">0</text>
+<line x1="130.0" y1="300.0" x2="1560.0" y2="300.0" stroke="#e7e7e7" stroke-width="1" stroke-opacity="1.0" stroke-linecap="round"/>
+<text x="118.0" y="306.0" font-size="18" fill="#666666" text-anchor="end" font-weight="400">20</text>
+<line x1="130.0" y1="471.0" x2="1560.0" y2="471.0" stroke="#9a9a9a" stroke-width="1.5" stroke-opacity="1.0" stroke-linecap="round"/>
+<text x="52.0" y="465.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400" transform="rotate(-90 52.0 465.0)">Gap (bp)</text>
+<text x="189.6" y="790.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">Jan</text>
+<text x="308.8" y="790.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">Feb</text>
+<text x="427.9" y="790.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">Mar</text>
+<text x="547.1" y="790.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">Apr</text>
+<text x="666.2" y="790.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">May</text>
+<text x="785.4" y="790.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">Jun</text>
+<text x="904.6" y="790.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">Jul</text>
+<text x="1023.8" y="790.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">Aug</text>
+<text x="1142.9" y="790.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">Sep</text>
+<text x="1262.1" y="790.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">Oct</text>
+<text x="1381.2" y="790.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">Nov</text>
+<text x="1500.4" y="790.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">Dec</text>
+<text x="845.0" y="826.0" font-size="18" fill="#666666" text-anchor="middle" font-weight="400">Calendar month of the session</text>
+<line x1="176.6" y1="607.6" x2="176.6" y2="463.9" stroke="#f47230" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="295.8" y1="525.1" x2="295.8" y2="375.3" stroke="#f47230" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="414.9" y1="622.6" x2="414.9" y2="439.8" stroke="#f47230" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="534.1" y1="548.2" x2="534.1" y2="416.5" stroke="#f47230" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="653.2" y1="517.4" x2="653.2" y2="370.4" stroke="#f47230" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="772.4" y1="595.3" x2="772.4" y2="445.4" stroke="#f47230" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="891.6" y1="517.5" x2="891.6" y2="354.1" stroke="#f47230" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="1010.8" y1="719.3" x2="1010.8" y2="443.4" stroke="#f47230" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="1129.9" y1="439.1" x2="1129.9" y2="210.7" stroke="#f47230" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="1249.1" y1="496.7" x2="1249.1" y2="402.5" stroke="#f47230" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="1368.2" y1="639.9" x2="1368.2" y2="465.2" stroke="#f47230" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="1487.4" y1="559.0" x2="1487.4" y2="406.0" stroke="#f47230" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<circle cx="176.6" cy="532.1" r="5.0" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="295.8" cy="445.7" r="5.0" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="414.9" cy="529.8" r="5.0" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="534.1" cy="482.0" r="5.0" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="653.2" cy="445.8" r="5.0" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="772.4" cy="516.0" r="5.0" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="891.6" cy="430.9" r="5.0" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1010.8" cy="557.5" r="5.0" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1129.9" cy="340.5" r="5.0" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1249.1" cy="451.1" r="5.0" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1368.2" cy="551.8" r="5.0" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1487.4" cy="478.1" r="5.0" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<line x1="202.6" y1="591.4" x2="202.6" y2="423.3" stroke="#00b894" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="321.8" y1="515.5" x2="321.8" y2="395.3" stroke="#00b894" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="440.9" y1="603.6" x2="440.9" y2="426.1" stroke="#00b894" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="560.1" y1="588.5" x2="560.1" y2="428.6" stroke="#00b894" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="679.2" y1="510.7" x2="679.2" y2="366.4" stroke="#00b894" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="798.4" y1="562.4" x2="798.4" y2="383.2" stroke="#00b894" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="917.6" y1="556.2" x2="917.6" y2="380.3" stroke="#00b894" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="1036.8" y1="539.1" x2="1036.8" y2="433.9" stroke="#00b894" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="1155.9" y1="527.1" x2="1155.9" y2="285.7" stroke="#00b894" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="1275.1" y1="510.0" x2="1275.1" y2="388.7" stroke="#00b894" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="1394.2" y1="528.9" x2="1394.2" y2="390.6" stroke="#00b894" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<line x1="1513.4" y1="581.8" x2="1513.4" y2="409.1" stroke="#00b894" stroke-width="2.5" stroke-opacity="0.45" stroke-linecap="round"/>
+<circle cx="202.6" cy="505.9" r="5.0" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="321.8" cy="453.7" r="5.0" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="440.9" cy="515.5" r="5.0" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="560.1" cy="507.6" r="5.0" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="679.2" cy="436.4" r="5.0" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="798.4" cy="473.2" r="5.0" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="917.6" cy="462.7" r="5.0" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1036.8" cy="485.5" r="5.0" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1155.9" cy="415.1" r="5.0" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1275.1" cy="447.0" r="5.0" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1394.2" cy="458.3" r="5.0" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="1513.4" cy="494.9" r="5.0" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+</g>
+</svg>
