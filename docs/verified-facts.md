@@ -620,6 +620,160 @@ table; they test numerics only, so they need not be requests of the current bund
     for 12/29/2014: GOOG, CSIQ, TRP, SONS" gets 0.9666, and its next candidate after the labels is
     `▁GO`.
 
+## 6. Context candidates (2026-12-05)
+
+Code: `pipeline/context_pool.py` (ADR-005 and ADR-016 amendments). Input: the fourth-run headline
+table. Settings: a 92-day pool across all firms, k1 1.2, b 0.75, 20 candidates kept per item.
+
+### The run
+
+- **Output:** `data/processed/context_candidates_20131001_20231231.parquet`, 24,495,165 rows,
+  175 MB. It took 360 s on the M5, with a peak memory footprint of 5.5 GB. The corpus holds
+  1,021,867 distinct normalized texts and 85,771 terms.
+- **Coverage:** 1,224,632 of the 1,224,863 items have 20 candidates, and 230 have 1–19. One has
+  none: ZEN on 2014-06-09, whose headline is just "Zendesk".
+- **Scores by rank** (median, 10th–90th percentile): rank 1 27.5 (17.7–41.6); rank 5 21.8
+  (13.7–33.7); rank 20 17.8 (10.4–28.9).
+- **Age:** the median candidate is 43–49 days old at every rank, so the ranking does not favour
+  recent items.
+- **Near copies** (token-set Jaccard ≥ 0.8 with the item): 4.6% at rank 1, about 1% at ranks 2–20.
+
+### What the top 5 are (50,000 random items, 249,998 candidates)
+
+| Kind | Share | Rank 1 | Rank 5 |
+|---|---|---|---|
+| Same firm | 29.4% | 42.1% | 22.6% |
+| Same template, other firm | 19.8% | 18.0% | 19.9% |
+| List headline, other firm | 6.6% | 5.7% | 7.3% |
+| Other | 44.2% | 34.1% | 50.2% |
+
+- **Same firm:** a copy of the candidate is tagged to the item's ticker, or the candidate names
+  the item's ticker or full company name (the `check_link` matchers, first-word rule off). The tag
+  alone gives 28.6%.
+- **Same template:** the two headlines are identical once each firm's name and ticker words are
+  removed and digits masked. Example: "ABM Industries Enters Oversold Territory" → "Hasbro Enters
+  Oversold Territory".
+- **List headline:** either side lists three or more tickers ("Consumer Sector Update for …",
+  "Daily Dividend Report: …").
+- **Other:** mostly the same kind of event at another firm. Examples: "Plug Power Acquires
+  EnergyOr; Terms Not Disclosed" → "TriMas Acquires Taplast, Terms Not Disclosed"; "Enbridge
+  Appoints Patrick Murray … As EVP And CFO" → "TreeHouse Foods Appoints Patrick O'Donnell As CFO".
+  It also holds the cross-firm matches on topic, such as Novavax's Ebola vaccine trial for
+  Merck's Ebola vaccine headline.
+- **Per item:** 21,155 items (42.3%) have no same-firm candidate in their top 5, and 5,181
+  (10.4%) have five.
+- **Scores do not separate the kinds.** Template matches score 22–35 in the examples above. The
+  related Ebola candidate scores 29.4.
+
+### The contexts table (ADR-005 amendments: `ctx_top5` and `ctx_placebo`)
+
+- **Output:** `data/processed/contexts_20131001_20231231.parquet`, 12,248,532 rows, built in 24 s by
+  `python -m pipeline.context_pool contexts`.
+- **Per item:** 1,224,844 items get five headlines in each arm and 18 get one to four. The placebo
+  count equals the top-5 count for every item. ZEN's "Zendesk" gets none, so its context prompts
+  have no block.
+- **Audit of 3,000 random items** (15,000 placebo rows):
+  - placebo headlines are 1–92 days old (median 46), against 1–92 days (median 45) in the top 5;
+  - none shares the item's ticker, none has the item's text, none is among its 20 candidates, and
+    no item has the same text twice;
+  - 27.4% of the top-5 rows share the item's ticker, against 0% of the placebo rows.
+
+### The firm's own news in the window
+
+These counts are of distinct (text, date) pairs tagged to the item's ticker in the 92 days before
+it:
+- none: 1.1% of items;
+- at least 5: 89.6%;
+- at least 10: 75.6%;
+- median: 21.
+
+## 7. Context precondition (2026-12-05)
+
+Code: `scripts/context_precondition.py` (the ADR-005 precondition). No return was looked at.
+
+### Setup
+
+- **Sample:** 300 random 2014 headlines that have five candidates each.
+- **Model:** vintage 2013, fp32 on MPS, one prompt per forward pass. The 2,400 prompts took 1,125 s.
+- **Layouts:**
+  - A puts the context block ("Earlier news:" and one "- " line per item) in front of the
+    unchanged baseline prompt.
+  - B puts the context block first, then "Headline: …", then the question.
+- **Conditions:**
+  - none: no context block;
+  - top5: the item's five context items, oldest first;
+  - top5_reversed: the same five, newest first;
+  - unrelated5: five headlines from the same 92-day pool, from other tickers, none of them among
+    the item's 20 candidates.
+- **Prompt length** (median tokens): 61 without context, 195 with top5, 205 with unrelated5.
+
+### Results
+
+Each row is compared with the same layout's none. Abbreviations used in the table:
+- TV: the total variation distance between the three-label distributions.
+- Flips: the share of headlines whose most likely label changes.
+- Spearman and |Δs|: both use s = q_good − q_bad, the labels renormalized to sum to 1. Spearman
+  is the rank correlation of s with none; |Δs| is the mean absolute change in s.
+
+| Layout | Condition | Label mass, median (p10) | TV median (p90) | Flips | Spearman | Mean \|Δs\| |
+|---|---|---|---|---|---|---|
+| A | top5 | 0.999 (0.992) | 0.108 (0.381) | 20.0% | 0.910 | 0.164 |
+| A | top5_reversed | 0.999 (0.989) | 0.102 (0.375) | 21.0% | 0.918 | 0.158 |
+| A | unrelated5 | 0.998 (0.993) | 0.072 (0.310) | 14.7% | 0.949 | 0.128 |
+| B | top5 | 0.999 (0.996) | 0.099 (0.311) | 17.7% | 0.909 | 0.142 |
+| B | top5_reversed | 0.999 (0.996) | 0.096 (0.314) | 17.0% | 0.910 | 0.139 |
+| B | unrelated5 | 0.999 (0.996) | 0.073 (0.239) | 13.0% | 0.944 | 0.108 |
+| B none vs A none | none | 0.999 (0.998) | 0.106 (0.355) | 16.7% | 0.927 | — |
+
+- **Order.** top5 against top5_reversed: TV median 0.028 (A) and 0.032 (B); flips 8.7% and 6.7%.
+- **Relevant against unrelated.** TV median between top5 and unrelated5: 0.069 (A), 0.096 (B).
+- **Label shares**, good / neutral / bad:
+
+  | Layout | none | top5 | unrelated5 |
+  |---|---|---|---|
+  | A | 42.7 / 43.0 / 14.3 | 38.3 / 51.7 / 10.0 | 42.3 / 48.0 / 9.7 |
+  | B | 39.0 / 52.0 / 9.0 | 31.3 / 61.3 / 7.3 | 39.0 / 53.0 / 8.0 |
+- **Examples.**
+  - Strong headlines do not move. "Xcel Energy Hits 52-Week High on Rising Sales - Analyst Blog"
+    keeps q_good ≥ 0.976 in all eight prompts.
+  - Weak ones move both ways. "Lithia Motors, Inc. Sees Q3 EPS $1.36-1.38; Sees Sales
+    $1.20B-1.30B vs $1.25B Est" has q_good 0.623 with A none, 0.358 with A top5 (other firms'
+    guidance headlines) and 0.883 with A unrelated5.
+
+## 8. Context-arm bundle `c1da43eabac2b74c` (2026-12-05)
+
+Built by `python -m pipeline.bundle pack --contexts data/processed/contexts_20131001_20231231.parquet`,
+from the fourth-run headline table, with 8M-token units.
+- **Spec:** `datedgpt-paper-context-b` (layout B). Its candidates and top k are those of the main
+  bundle.
+- **Vintages:** 2013–2022 only, since the context arm uses the lookahead-free vintage.
+- **Size:** 71 units holding 3,505,726 requests and 530,407,136 tokens, 585 MB on disk. The
+  longest sequence has 682 tokens.
+- **RowMap:** 3,674,589 rows, 1,224,863 per arm.
+- **Build time:** packing and checking took 378 s, with a peak memory footprint of 14.3 GB.
+
+| Arm | Requests | Tokens | Mean length | Longest |
+|---|---|---|---|---|
+| `ctx_none` | 1,133,714 | 70,466,775 | 62.2 | 186 |
+| `ctx_top5` | 1,181,277 | 228,037,502 | 193.0 | 682 |
+| `ctx_placebo` | 1,190,737 | 231,902,939 | 194.8 | 429 |
+
+- **One request is shared by all three arms:** ZEN's "Zendesk" row, which has no context.
+- **Why `ctx_top5` has fewer requests than `ctx_placebo`.** A headline repeated on later days often
+  keeps the same top 5, so its prompts merge. Placebo draws are seeded per date, so they do not.
+- **Projected cost** by `colab.md`'s G4 rates (68M tokens ≈ 1.6 CU and 12 min in bf16, 6.7 CU and
+  45 min in fp32): about 12.5 CU and 1.6 h in bf16, or 52 CU and 5.9 h in fp32. Fixed costs come
+  on top.
+
+### Golden reference `data/golden/ce4046b8ed6b8c2c/`
+
+- **Prompts:** 2,000 vintage-2013 requests of the context bundle, spread evenly over the length
+  ranking. They are 38–589 tokens long, median 180.
+- **Numerics:** fp32 on MPS, one prompt per forward pass. The run took 1,383 s including building
+  the requests.
+- **Label mass:** minimum 0.7628; 1st percentile 0.9860; 10th percentile 0.9967; median 0.9990.
+- **Top next token:** always one of the three labels (neutral 55.0%, good 35.2%, bad 9.8%).
+
 ## Sources
 
 - DatedGPT: https://arxiv.org/abs/2603.11838 ; https://huggingface.co/datedgpt

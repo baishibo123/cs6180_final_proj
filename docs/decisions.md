@@ -112,6 +112,34 @@ Accepted pipeline shape: `fnspid_news → news_filter → [vintage_router → sc
 
 *Note (main session, 2026-12-02):* Two more points stay open; the amendment above does not address them. One is the precondition above: context must not derail the 1.3B model. The other is de-duplication of the candidate pool (ADR-016).
 
+*Note (2026-12-05):* ADR-016 settles de-duplication and the rule: the top 5 by score, with no threshold. Only the precondition stays open.
+
+**Amendment (2026-12-05, user): the precondition is met, and the arm uses layout B.** Measured on 300 random 2014 headlines with vintage 2013 (`verified-facts.md` §7):
+- **Not derailed.** Label mass stays at 0.99 or above, and scores keep the no-context ranking (Spearman ≥ 0.91). Reversing the order of the five items changes little: 6.7–8.7% of labels flip.
+- **Sensitive to added text.** Five unrelated headlines move scores by about three quarters as much as the item's own context (mean |Δs| 0.108 against 0.142 in layout B). Most of the movement in a single score is therefore a reaction to added text. This shapes what the arm is compared against, which is decided together with the context-arm requests.
+- **Layout B.** The prompt opens with "Earlier news:" and one line per context item, oldest first, then "Headline: …", and ends with the question.
+  - The alternative was layout A: the same context block placed in front of the unchanged replication prompt.
+  - Under unrelated context, B moves less than A: 13.0% against 14.7% of labels flip, and mean |Δs| is 0.108 against 0.128.
+  - B also separates the item's own context from unrelated context more: TV 0.096 against 0.069.
+  - B's no-context version differs from the replication prompt (TV 0.106, 16.7% of labels flip), so the arm is not compared directly with the main run's scores.
+
+**Amendment (2026-12-05, user): the arm scores three conditions, in one bundle and one session.** Every condition uses layout B and vintage y−1, and every row of 2014–2023 is scored in each:
+- **`ctx_none`**: no context block.
+- **`ctx_top5`**: the row's five context items (ADR-016).
+- **`ctx_placebo`**: unrelated headlines, as many as the row's `ctx_top5` has.
+  - They come from the same pool [d − 92, d), so nothing is from after d.
+  - They are other tickers' headlines, none of them among the row's 20 candidates, oldest first.
+  - They are drawn with a seed per (date, text, ticker), so the draw is reproducible and equal prompts stay equal.
+
+What each comparison answers:
+- `ctx_top5` against `ctx_placebo`: whether relevant content matters once the amount of added text is held equal.
+- `ctx_top5` against `ctx_none`: the total effect of adding context.
+- `ctx_placebo` against `ctx_none`: the effect of added text alone.
+
+Scale: about 570M tokens (73M + 250M + 248M), 4.3 times the main bundle. Projected cost on G4 (`colab.md`): about 13 CU and 1.7 h in bf16, or 56 CU and 6.3 h in fp32.
+
+Alternative: drop the placebo and score about 323M tokens. Rejected, because the precondition shows that added text alone moves scores by about three quarters as much as context does, so without a placebo a context effect could not be told apart from a reaction to added text.
+
 ---
 
 ## ADR-006: Lay the results out instead of collapsing them into a regression coefficient
@@ -356,9 +384,9 @@ Each kept row records `link_by`: ticker, name, first_word, or bare_ticker. Title
 
 ---
 
-## ADR-016 · OPEN: Context-arm mechanics: relevance measure, candidate pool, duplicates, "first 5"
+## ADR-016: Context-arm mechanics: relevance measure, candidate pool, duplicates, "first 5"
 
-**Status:** OPEN. Nothing is implemented yet. The context arm is designed after the scorer (ADR-010).
+**Status:** Settled on 2026-12-05 by the amendments below; OPEN until then.
 
 **Problem:** ADR-005 fixes the principle: relevance-selected earlier news of the same year, top 5 or first 5, scored with vintage y−1. The mechanics are still open.
 
@@ -381,6 +409,26 @@ Each kept row records `link_by`: ticker, name, first_word, or bare_ticker. Title
 - same-day items: excluded.
 
 Still open here: the "first 5" threshold and de-duplication of the pool.
+
+**Amendment (2026-12-05, user): the pool is de-duplicated, the item's own text is excluded, and 20 candidates are kept.**
+- **One pool entry per normalized text.** Headlines are compared as lower-case letter/digit tokens, so case and punctuation do not matter. The pool keeps the earliest copy of each text in the window (by date, then `row_id`). IDF and the average headline length come from this de-duplicated pool.
+  - Measured on the pools of the 1st of each month, 2014–2023: 30,639 items on average, of which 11.9% (6.6–20.5% by month) repeat an earlier text. About 1,541 texts per pool appear under two or more tickers.
+  - Without it, one reprinted story could take several of the five slots.
+  - URLs add nothing: rows that share a URL always share the normalized headline.
+  - Rows in the headline table are untouched (ADR-004).
+- **A candidate with the item's own text is excluded.** 3.7% of items have an identical earlier copy in their pool. It would always rank first and adds nothing beyond the headline itself, so the arm would measure repetition rather than context.
+- **The top 20 candidates per item are kept, with date and score,** so the "first 5" rule can be chosen from text checks without ranking again.
+- **BM25 details.** k1 = 1.2 and b = 0.75 are the usual defaults; headlines are short and of similar length, so they barely move the ranking. IDF is ln(1 + (N − n + 0.5)/(n + 0.5)), which is never negative, so a shared word never lowers a score. Each query word counts once. Equal scores go to the earlier candidate.
+
+Still open here: the rule, top 5 by score or the first 5 above a threshold, and that threshold.
+
+**Amendment (2026-12-05, user): the pool stays across all firms.** The first full run (`verified-facts.md` §6) found that only 29.4% of top-5 candidates concern the item's firm. Another 19.8% are other firms' headlines of the same template ("ABM Industries Enters Oversold Territory" → "Hasbro Enters Oversold Territory"), and BM25 scores do not separate them from related candidates. Restricting candidates to the item's own firm, by ticker tag, was proposed and rejected. It would also drop related news of other firms, such as Novavax's Ebola vaccine trial as context for Merck's Ebola vaccine headline.
+**Amendment (2026-12-05, user): the five context items are the top 5 by score, with no threshold.** "The first 5 relevant items to emerge" needs a threshold that separates related candidates from unrelated ones, and BM25 scores do not separate them (`verified-facts.md` §6):
+- template matches score 22–35 in the examples there;
+- the related Ebola candidate scores 29.4;
+- the median scores at ranks 1 and 5 are 27.5 and 21.8.
+
+1,224,844 items get five context items, 18 get one to four, and one gets none. Template matches stay in. The precondition in ADR-005 tests whether they derail the model, using each item's actual five.
 
 ---
 
