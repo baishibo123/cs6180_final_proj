@@ -33,3 +33,4 @@ the poster. The user's words: "你可以一直往下做, 后面应该没有什�
 - 16:24 UTC · branch `overnight/2026-12-06-analysis` from `feature/news-filter` (ce0eb75) ·
   `git switch -c` → clean switch, with the changes above carried along unstaged
 - 16:31 UTC · `pipeline/lm_baseline.py` (`load_lists`, `headline_tone`) + `tests/test_lm_baseline.py` · `pytest tests/test_lm_baseline.py` → 4 passed, including the real dictionary giving 354 / 2,329 words
+- 16:44 UTC · walking skeleton `pipeline/analysis.py` (headline_table → firm_sessions → decile_means → block_weights → summarize) + `tests/test_analysis.py` · `python -m pipeline.analysis` → 1,224,856 headlines, 734,998 firm-sessions, 2,507 sessions, test 1 = 9.06 bp [4.26, 13.87]; independent recomputation with the same decile rule → 9.057 bp; `pytest tests/test_analysis.py` → 6 passed
