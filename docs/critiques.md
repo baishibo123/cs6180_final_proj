@@ -298,17 +298,29 @@ tags as firm-specific news therefore puts mostly unrelated headlines into each f
 **4.12c FNSPID's price files miss many firms that have news.** [checked] 1,422 common-stock
 tickers carry 400,853 news rows but have no price file. Only 14.8% of these tickers are still
 listed today; examples are YHOO, TWX and AET. Some of the largest current firms are missing too,
-among them NVDA, META, BRK-B, VZ, SNAP and SPG. Using only the bundled prices therefore drops delisted firms
-(survivorship) and leaves arbitrary gaps.
+among them BRK-B, VZ, SNAP and SPG. Earlier versions of this list also named two firms wrongly:
 
-*Decision (2026-12-05, ADR-018).* We use only the bundled prices. These tickers are dropped, and
-no other price source is added. The report states the bias as a limitation:
+- NVDA: its file exists under the lower-case name `nvda.csv`, and the pipeline matches symbols
+  case-insensitively;
+- META: the news file has no rows tagged META from 2013-10 to 2023.
+
+Using only the bundled prices therefore drops delisted firms (survivorship) and leaves arbitrary
+gaps.
+
+*Decision (2026-12-05, ADR-018).* At first we used only the bundled prices: these tickers were
+dropped, and no other price source was added.
+
+*Fill (2026-12-05, ADR-018 amendment).* Later the same day, IBKR daily bars were added for
+tickers whose IBKR name matches ours and whose contract is listed on a US exchange. The fill now
+prices BRK-B, VZ, SNAP, SPG and WMB. IBKR resolves only symbols that trade today, so it recovers
+few delisted firms: of the 1,376 tickers without a file in the fill's candidate list, 69 are
+accepted. The rest stay dropped, and the report states the bias as a limitation:
 
 - most dropped tickers are delisted, so the sample leans toward survivors;
-- the gap also removes some large firms that are still listed, for no economic reason.
+- the gap also removes some firms that still trade, for no economic reason.
 
-The dropped rows are a minority of the news (about 400,000 rows before `check_link`), and the
-sample keeps about 1.21 million headlines.
+The dropped rows are a minority of the news (354,334 universe rows in 2014–2023, before
+`check_link`), and the sample keeps about 1.22 million headlines.
 
 **4.13 FNSPID's "UTC" timestamps are not UTC.** [checked]
 
@@ -418,6 +430,30 @@ returns do not depend on cross-time identity.
 - **The effect.** News about these firms after the file ends gets no return. In 2014–2023 that
   is 14,193 (ticker, date) pairs, 1.9% of all pairs, concentrated in 2021–2023 (about 6% of
   those years' pairs).
+- **How much is missing (2014–2023, before any fill).** Every missing pair has news but no
+  next-session price.
+  - 623 of the 3,312 kept tickers (18.8%) miss the price on at least one news date.
+  - 21,241 of 748,299 (ticker, date) pairs (2.8%) have no price:
+
+    | Cause | Pairs |
+    |---|---|
+    | The file ended | 14,193 |
+    | The file starts later, e.g. it covers a different firm under the same symbol | 6,604 |
+    | A gap inside the file | 441 |
+    | The news date is after the last session | 3 |
+
+  - Another 686 pairs have a price row with zero volume.
+
+*Fill (2026-12-05, ADR-018 amendment).* Daily bars from IBKR now fill sessions FNSPID lacks, for 413
+tickers whose IBKR name matches ours and whose contract is listed on a US exchange. After the
+fill:
+
+- 452 of 3,380 kept tickers (13.4%) still miss a price on at least one news date;
+- 9,036 of 758,420 pairs (1.2%) still have no price; 12,622 of the 21,241 earlier gaps now have
+  an IBKR return.
+
+IBKR resolves only symbols that trade today, and OTC contracts are excluded, so the survivorship
+gap of 4.12c remains.
 
 The gap follows from when FNSPID collected each file, not from the firm. Like 4.12c, it removes
 news for no economic reason (ADR-018 amendment).

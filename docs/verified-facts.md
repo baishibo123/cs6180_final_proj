@@ -247,10 +247,11 @@ Checked 2026-12-01 by `scripts/fnspid_duplicate_check.py` (full file) and
   All 20 of 20 randomly drawn tagged headlines were price-move headlines. Some also give a reason
   ("Shares Up 22.5% … After Q4 Earnings Beat").
 
-### `news_filter` output, 2013-10-01 to 2023 (third full run, 2026-12-05)
+### `news_filter` output, 2013-10-01 to 2023 (fourth full run, 2026-12-05)
 
-Command: `.venv/bin/python -m pipeline.news_filter … --start 2013-10-01 --end 2023-12-31 --out
-data/processed` (75 s). Outputs: `data/processed/headlines_20131001_20231231.parquet` and
+Command: `.venv/bin/python -m pipeline.news_filter … --price-tickers data/fnspid/price_tickers.txt
+data/ibkr/price_tickers.txt --start 2013-10-01 --end 2023-12-31 --out data/processed` (75 s).
+Outputs: `data/processed/headlines_20131001_20231231.parquet` and
 `funnel_20131001_20231231.csv`. The names in quotes in the table header are the funnel's column
 names.
 
@@ -261,34 +262,35 @@ How the kept count changed across runs (2014–2023):
 | First (2026-12-01) | ADR-011 to ADR-015 | 1,244,193 |
 | Second (2026-12-05) | Bare names typed (ADR-017); 2013 Q4 context rows added | 1,271,504 |
 | Third (2026-12-05) | Foreign, REIT and L.P. markers applied to all names (ADR-017 amendment) | 1,208,784 |
+| Fourth (2026-12-05) | IBKR price fill, exchange-listed contracts only (ADR-018 amendment) | 1,224,863 |
 
 | Year | Raw | After universe ("universe") | After check_link ("check_link") | After dedup ("dedup") | Kept % |
 |---|---|---|---|---|---|
-| 2013 (Q4, context only) | 68,314 | 38,179 | 15,423 | 15,416 | 22.6 |
-| 2014 | 335,415 | 185,315 | 77,824 | 77,800 | 23.2 |
-| 2015 | 523,560 | 271,203 | 119,137 | 118,313 | 22.6 |
-| 2016 | 506,555 | 273,969 | 121,212 | 121,184 | 23.9 |
-| 2017 | 456,731 | 282,899 | 119,086 | 119,023 | 26.1 |
-| 2018 | 654,639 | 395,773 | 171,819 | 171,725 | 26.2 |
-| 2019 | 640,422 | 405,035 | 190,684 | 189,671 | 29.6 |
-| 2020 | 351,832 | 258,108 | 108,534 | 108,259 | 30.8 |
-| 2021 | 181,623 | 135,881 | 69,169 | 69,167 | 38.1 |
-| 2022 | 280,354 | 217,178 | 98,757 | 98,756 | 35.2 |
-| 2023 | 954,117 | 348,078 | 134,890 | 134,886 | 14.1 |
-| **Total 2014–2023** | **4,885,248** | **2,773,439** | **1,211,112** | **1,208,784** | **24.7** |
+| 2013 (Q4, context only) | 68,314 | 38,826 | 15,733 | 15,726 | 23.0 |
+| 2014 | 335,415 | 187,955 | 79,109 | 79,084 | 23.6 |
+| 2015 | 523,560 | 275,657 | 121,204 | 120,371 | 23.0 |
+| 2016 | 506,555 | 278,112 | 122,994 | 122,965 | 24.3 |
+| 2017 | 456,731 | 288,005 | 121,218 | 121,153 | 26.5 |
+| 2018 | 654,639 | 403,197 | 174,842 | 174,746 | 26.7 |
+| 2019 | 640,422 | 412,640 | 194,005 | 192,970 | 30.1 |
+| 2020 | 351,832 | 261,526 | 109,872 | 109,593 | 31.1 |
+| 2021 | 181,623 | 136,547 | 69,433 | 69,431 | 38.2 |
+| 2022 | 280,354 | 218,168 | 99,182 | 99,181 | 35.4 |
+| 2023 | 954,117 | 348,988 | 135,373 | 135,369 | 14.2 |
+| **Total 2014–2023** | **4,885,248** | **2,810,795** | **1,227,232** | **1,224,863** | **25.1** |
 
 All counts below are for 2014–2023.
 
-- **The output** has 1,208,784 headlines over 3,312 tickers. The 2013 Q4 rows add 15,416
+- **The output** has 1,224,863 headlines over 3,380 tickers. The 2013 Q4 rows add 15,726
   context-only headlines.
-- **Sources:** nasdaq.com 593,073 rows; benzinga.com 300,649; seekingalpha.com 160,192;
-  zacks.com 82,538; gurufocus.com 41,617; investors.com 17,711.
+- **Sources:** nasdaq.com 595,958 rows; benzinga.com 307,401; seekingalpha.com 163,425;
+  zacks.com 84,366; gurufocus.com 42,345; investors.com 18,076.
 - **`resolve_universe` exclusions (rows):**
 
   | Reason | Rows |
   |---|---|
   | Fund or ETF | 773,218 |
-  | No price file | 391,690 |
+  | No price (no FNSPID file, no accepted IBKR fill) | 354,334 |
   | Foreign by name (rules 10 and 11) | 200,903 |
   | ADR | 181,709 |
   | Foreign ordinary shares | 143,550 |
@@ -308,22 +310,30 @@ All counts below are for 2014–2023.
 
   | Matcher | Rows | Share |
   |---|---|---|
-  | name | 591,205 | 48.9% |
-  | ticker | 320,349 | 26.5% |
-  | bare_ticker | 218,050 | 18.0% |
-  | first_word | 79,180 | 6.6% |
+  | name | 600,896 | 49.1% |
+  | ticker | 323,253 | 26.4% |
+  | bare_ticker | 219,487 | 17.9% |
+  | first_word | 81,227 | 6.6% |
 
 - **Tags:**
-  - list-style headlines: 100,497 (8.3%);
-  - price-move headlines: 96,847 (8.0%) — single_move 47,671, technical 26,951, list 12,416,
-    new_high_low 9,809.
+  - list-style headlines: 101,008 (8.2%);
+  - price-move headlines: 97,904 (8.0%) — single_move 48,331, technical 27,043, list 12,630,
+    new_high_low 9,900.
 - **No price file.** In the first run, 1,422 common-stock tickers with news had no FNSPID price
   file (400,853 rows). They include:
   - firms no longer listed (YHOO, TWX, AET, WFM, BHI);
-  - large firms still listed: NVDA, META, BRK-B, VZ, SNAP, SPG, WMB.
+  - large firms still listed: BRK-B, VZ, SNAP, SPG, WMB. The IBKR fill (below) now prices all
+    five.
 
-  Only 14.8% of these tickers appear in today's directory. In the third run the gap is 391,690
-  rows. These firms are dropped (ADR-018).
+  NVDA and META are not among them, although earlier versions of this list named both:
+  - NVDA's file is `full_history/nvda.csv`: 259 files have lower-case names, and the pipeline
+    matches symbols case-insensitively;
+  - the news file has no rows tagged META from 2013-10 to 2023.
+
+  Only 14.8% of these tickers appear in today's directory. In the third run the gap was 391,690
+  rows. The IBKR fill (below) gives prices to 68 tickers without a file that keep headlines. In
+  the fourth run 354,334 rows still have no price, and they are dropped (ADR-018 and its
+  amendment).
 - **Bare names (rule 11, ADR-017).** Before ADR-017, 118,448 resolved rows (2013 Q4 to 2023)
   carried a name that rules 1–10 could not type. Rule 11 types them as follows:
 
@@ -382,48 +392,98 @@ The file was downloaded on 2026-12-05 to `data/fnspid/prices/`:
   | 2020-06-19 | 425 |
   | 2020-04-01 | 301 |
 
-  639 of the 3,312 tickers in the headline table have a file ending on 2020-07-02 (SBUX, MMM,
-  PM, MCK). GOOGL's file ends on 2020-04-01.
+  639 of the 3,312 headline tickers that have a FNSPID file have one ending on 2020-07-02 (SBUX,
+  MMM, PM, MCK). GOOGL's file ends on 2020-04-01.
 - **Delisted names.** Some delisted names have files (BBBY, FRC, TWTR, ATVI, CTXS), but SIVB does
   not.
 - **Other securities.** The files include ETFs, warrants and preferreds (e.g. BROGW, BPYPO).
 
-### `return_join` output (2026-12-05)
+### IBKR price fill (2026-12-05, ADR-018 amendment)
+
+Daily bars from the IBKR API fill prices that FNSPID lacks. Files: `data/ibkr/` (`candidates.csv`,
+`manifest.csv`, `daily/<ticker>.csv`, `price_tickers.txt`).
+
+- **Candidates** (`scripts/ibkr_fill_candidates.py`). 2,057 common-stock tickers whose news
+  (2013-10-01 to 2023-12-31, kept by `resolve_universe` apart from prices) lacks FNSPID prices:
+  - 1,376 have no FNSPID file;
+  - 681 have a file that misses some of their news dates.
+- **Fetch** (`scripts/ibkr_fetch_daily.py`). TRADES bars, regular hours, through 2023-12-31, from
+  the contract that holds the symbol today:
+  - 1,406 tickers cannot be resolved;
+  - 84 resolve but return no bars;
+  - 567 return bars.
+- **Acceptance** (`scripts/ibkr_accept.py`). A ticker is used only if IBKR's long name matches our
+  point-in-time name and the contract's primary exchange is a US stock exchange. Of the 567:
+  - 106 fail the name check, because the symbol now belongs to another firm (ABX returns Abacus,
+    not Barrick Gold);
+  - 48 more are OTC (PINK) contracts;
+  - 413 are accepted: Nasdaq 240, NYSE 159, NYSE American 12, NYSE Arca 2. 69 of them have no
+    FNSPID file, and 344 fill gaps in a file.
+- **Why OTC contracts are excluded.** For a firm that left its exchange, the contract that holds
+  the symbol today is its OTC listing, and its bars run on into OTC trading after the delisting.
+  Example: SBNY (Signature Bank), news of 2023-07-28. The next session's bar opens at $0.0003 and
+  closes at $0.05, a return of +16,567%.
+
+  A fill run that also accepted the 48 OTC contracts kept 1,226,675 headlines over 3,408 tickers
+  in 2014–2023. The OTC contracts supplied 1,464 of its 23,733 IBKR returns.
+- **Effect (2014–2023):**
+
+  | | Third run (FNSPID only) | Fourth run (with the fill) |
+  |---|---|---|
+  | Headlines | 1,208,784 | 1,224,863 |
+  | Tickers | 3,312 | 3,380 |
+  | (ticker, date) pairs | 748,299 | 758,420 |
+  | Pairs without a price | 21,241 | 9,036 |
+
+  The fill supplies 22,269 returns. 12,622 of them fill gaps in FNSPID files; the other 9,647
+  belong to the 68 kept tickers that have no FNSPID file.
+
+### `return_join` output (2026-12-05, with the IBKR fill)
 
 Command: `.venv/bin/python -m pipeline.return_join --headlines
 data/processed/headlines_20131001_20231231.parquet --prices data/fnspid/prices/full_history.zip
---out data/processed` (6 s). Output: `data/processed/returns_20131001_20231231.parquet`, one row
-per (ticker, news date). In the table, low_price and extreme_move count only `ok` rows.
+--fill data/ibkr --out data/processed` (7 s). Output:
+`data/processed/returns_20131001_20231231.parquet`, one row per (ticker, news date).
 
-| Year | (ticker, date) pairs | ok | no_price | no_trade | low_price | extreme_move |
-|---|---|---|---|---|---|---|
-| 2013 (Q4) | 10,119 | 9,356 | 754 | 9 | 265 | 1 |
-| 2014 | 50,686 | 47,040 | 3,538 | 108 | 1,553 | 3 |
-| 2015 | 70,532 | 69,041 | 1,344 | 147 | 3,406 | 1 |
-| 2016 | 72,713 | 71,910 | 650 | 153 | 4,477 | 11 |
-| 2017 | 75,094 | 74,570 | 431 | 93 | 4,041 | 5 |
-| 2018 | 95,877 | 95,418 | 377 | 82 | 5,892 | 11 |
-| 2019 | 106,322 | 105,951 | 334 | 37 | 8,372 | 6 |
-| 2020 | 68,280 | 66,284 | 1,977 | 19 | 5,342 | 27 |
-| 2021 | 51,711 | 48,519 | 3,172 | 20 | 1,185 | 10 |
-| 2022 | 70,358 | 66,154 | 4,192 | 12 | 2,446 | 8 |
-| 2023 | 86,726 | 81,485 | 5,226 | 15 | 3,759 | 4 |
-| **Total 2014–2023** | **748,299** | **726,372** | **21,241** | **686** | **40,473** | **86** |
+- FNSPID rows win. IBKR rows only add sessions that FNSPID lacks.
+- `price_source` is `fnspid` or `ibkr` on `ok` rows and empty on the others.
+- In the table, "from IBKR", low_price and extreme_move count only `ok` rows.
 
-- **Why `no_price` (2014–2023):**
-  - the file ended before the session: 14,193;
-  - the file starts after the session, because it covers a later listing (DOW, BTU): 6,604;
-  - a gap inside the file: 441;
+| Year | (ticker, date) pairs | ok | from IBKR | no_price | no_trade | low_price | extreme_move |
+|---|---|---|---|---|---|---|---|
+| 2013 (Q4) | 10,331 | 9,754 | 398 | 567 | 10 | 274 | 1 |
+| 2014 | 51,606 | 48,866 | 1,826 | 2,619 | 121 | 1,604 | 3 |
+| 2015 | 71,883 | 70,333 | 1,292 | 1,395 | 155 | 3,486 | 1 |
+| 2016 | 73,850 | 73,053 | 1,143 | 635 | 162 | 4,538 | 12 |
+| 2017 | 76,404 | 75,853 | 1,283 | 451 | 100 | 4,083 | 5 |
+| 2018 | 97,685 | 97,242 | 1,824 | 356 | 87 | 5,967 | 11 |
+| 2019 | 108,297 | 107,956 | 2,005 | 301 | 40 | 8,424 | 6 |
+| 2020 | 69,184 | 68,516 | 2,232 | 647 | 21 | 5,402 | 27 |
+| 2021 | 51,897 | 51,022 | 2,503 | 851 | 24 | 1,251 | 10 |
+| 2022 | 70,591 | 69,750 | 3,596 | 827 | 14 | 2,545 | 9 |
+| 2023 | 87,023 | 86,050 | 4,565 | 954 | 19 | 3,855 | 4 |
+| **Total 2014–2023** | **758,420** | **748,641** | **22,269** | **9,036** | **743** | **41,155** | **88** |
+
+- **Why `no_price` (2014–2023), on FNSPID and IBKR prices together:**
+  - the prices start after the session, e.g. the file covers a later listing under the same
+    symbol (DOW, BTU): 5,660;
+  - the prices end before the session: 2,924;
+  - a gap inside the prices: 449;
   - the news date is after the last session: 3.
+
+  452 of the 3,380 kept tickers (13.4%) miss a price on at least one news date.
+- **Before the fill (third run, FNSPID only):** 21,241 of 748,299 pairs had no price. The file
+  ended before the session for 14,193 of them, started after it for 6,604, and had a gap for 441;
+  3 news dates fell after the last session.
 - **`bad_price`:** none.
 - **Returns of `ok` rows:**
 
   | Quantile | 0.1% | 1% | 50% | 99% | 99.9% |
   |---|---|---|---|---|---|
-  | Open-to-close return | −20.6% | −9.4% | 0.0% | +9.5% | +22.5% |
+  | Open-to-close return | −20.5% | −9.4% | 0.0% | +9.5% | +22.4% |
 
-  86 rows move more than 50% within the session. The largest are ADTX (+468%, 2023-08-30) and
-  SAEX (+300%, 2016-08-03).
+  88 rows move more than 50% within the session, 86 of them priced from FNSPID and 2 from IBKR.
+  The largest are ADTX (+468%, 2023-08-30) and SAEX (+300%, 2016-08-03).
 
 ## 4. Local inference dry run (2026-11-30)
 
@@ -475,24 +535,24 @@ Scripts: `scripts/make_dryrun_sample.py`, `scripts/dryrun_datedgpt.py`.
   | torch MPS fp32 | — | 8.5 (DatedGPT prompt) |
   | MLX bf16 | ~1,970 | 33 (DatedGPT prompt) |
 
-## 5. Scoring requests and the first bundle (2026-12-05)
+## 5. Scoring requests and the bundle (2026-12-05)
 
-Code: `pipeline/scoring.py`, `pipeline/bundle.py`. Input: the third-run headline table
-(`data/processed/headlines_20131001_20231231.parquet`). Its 1,208,784 rows dated 2014–2023 are
-scored; the 15,416 rows of 2013 Q4 are context only.
+Code: `pipeline/scoring.py`, `pipeline/bundle.py`. Input: the fourth-run headline table
+(`data/processed/headlines_20131001_20231231.parquet`). Its 1,224,863 rows dated 2014–2023 are
+scored; the 15,726 rows of 2013 Q4 are context only.
 
 ### Rendering
 
 - **The batched path matches the spike.** The batched path joins the chat prefix, the filled
   template and the chat suffix, and tokenizes in chunks. It gives exactly the token ids that the
   dry-run spike's `apply_chat_template` gives, one prompt at a time. All 5,000 headlines checked
-  match:
+  match (checked on the third-run table):
   - 4,000 random rows from 2014–2023;
   - 1,000 rows with non-ASCII characters, tabs, newlines or double spaces.
 - **Prompt shape.** Every sequence starts with BOS (id 1) and ends with ` [/INST]` (ids 518,
   29914, 25580, 29962).
-- **Titles are used verbatim.** Of the 1,224,200 titles:
-  - 23,249 contain non-ASCII characters;
+- **Titles are used verbatim.** Of the 1,240,589 titles:
+  - 23,661 contain non-ASCII characters;
   - 5 contain a tab or a newline;
   - 8 contain a double space.
 
@@ -503,44 +563,47 @@ vintage. Lengths are in tokens.
 
 | Vintage | News year | Rows | Requests | Tokens | Mean length | 99th percentile | Max | Units |
 |---|---|---|---|---|---|---|---|---|
-| 2013 | 2014 | 77,800 | 71,654 | 4,462,433 | 62.3 | 96 | 163 | 1 |
-| 2014 | 2015 | 118,313 | 109,171 | 6,571,031 | 60.2 | 97 | 163 | 1 |
-| 2015 | 2016 | 121,184 | 116,102 | 7,086,495 | 61.0 | 101 | 159 | 1 |
-| 2016 | 2017 | 119,023 | 111,085 | 6,919,595 | 62.3 | 105 | 167 | 1 |
-| 2017 | 2018 | 171,725 | 157,535 | 9,631,121 | 61.1 | 107 | 184 | 2 |
-| 2018 | 2019 | 189,671 | 177,523 | 10,674,606 | 60.1 | 101 | 183 | 2 |
-| 2019 | 2020 | 108,259 | 104,996 | 6,311,226 | 60.1 | 98 | 154 | 1 |
-| 2020 | 2021 | 69,167 | 67,036 | 3,917,885 | 58.4 | 94 | 104 | 1 |
-| 2021 | 2022 | 98,756 | 90,817 | 5,268,135 | 58.0 | 94 | 105 | 1 |
-| 2022 | 2023 | 134,886 | 112,399 | 6,422,901 | 57.1 | 93 | 107 | 1 |
-| **2013–2022** | 2014–2023 | **1,208,784** | **1,118,318** | **67,265,428** | 60.1 | | | **12** |
-| 2024 | 2014–2023 | 1,208,784 | 1,079,002 | 65,211,914 | 60.4 | 99 | 184 | 9 |
-| **Total** | | **2,417,568** | **2,197,320** | **132,477,342** | 60.3 | | | **21** |
+| 2013 | 2014 | 79,084 | 72,915 | 4,540,223 | 62.3 | 96 | 163 | 1 |
+| 2014 | 2015 | 120,371 | 111,163 | 6,689,120 | 60.2 | 97 | 163 | 1 |
+| 2015 | 2016 | 122,965 | 117,792 | 7,190,602 | 61.0 | 101 | 159 | 1 |
+| 2016 | 2017 | 121,153 | 113,160 | 7,049,795 | 62.3 | 105 | 167 | 1 |
+| 2017 | 2018 | 174,746 | 160,457 | 9,811,533 | 61.1 | 107 | 184 | 2 |
+| 2018 | 2019 | 192,970 | 180,588 | 10,857,375 | 60.1 | 101 | 183 | 2 |
+| 2019 | 2020 | 109,593 | 106,305 | 6,390,788 | 60.1 | 98 | 154 | 1 |
+| 2020 | 2021 | 69,431 | 67,293 | 3,932,229 | 58.4 | 94 | 104 | 1 |
+| 2021 | 2022 | 99,181 | 91,221 | 5,291,071 | 58.0 | 94 | 105 | 1 |
+| 2022 | 2023 | 135,369 | 112,820 | 6,446,611 | 57.1 | 93 | 107 | 1 |
+| **2013–2022** | 2014–2023 | **1,224,863** | **1,133,714** | **68,199,347** | 60.2 | | | **12** |
+| 2024 | 2014–2023 | 1,224,863 | 1,094,092 | 66,130,362 | 60.4 | 99 | 184 | 9 |
+| **Total** | | **2,449,726** | **2,227,806** | **134,329,709** | 60.3 | | | **21** |
 
-- **Repeated prompts.** The 1,208,784 scored rows hold 1,079,002 distinct prompts (89.3%). A
+- **Repeated prompts.** The 1,224,863 scored rows hold 1,094,092 distinct prompts (89.3%). A
   prompt repeats when the same company name and title appear at another URL, or under another
   ticker with the same company name.
-- **Prompts that recur in later years.** These add 39,316 requests. Each year's vintage y−1
-  scores them again, so the y−1 vintages hold 1,118,318 requests, against 1,079,002 for vintage
+- **Prompts that recur in later years.** These add 39,622 requests. Each year's vintage y−1
+  scores them again, so the y−1 vintages hold 1,133,714 requests, against 1,094,092 for vintage
   2024.
 
-### Bundle `22d829ac9c9d4c1c`
+### Bundle `53423332cdb8e09d`
 
 - **Command:** `.venv/bin/python -m pipeline.bundle pack --headlines
   data/processed/headlines_20131001_20231231.parquet --model models/datedgpt-2013-instruct
-  --golden data/golden/51b93600c28b3493 --unit-tokens 8000000 --out data/bundles`. It took 55 s,
-  including `check_bundle`, with a peak memory footprint of 4.7 GB.
-- **Size:** 21 units of up to 8M tokens each (`colab.md` §5). The units take 125.7 MB; the whole
-  folder takes 126.2 MB.
+  --golden data/golden/51b93600c28b3493 --unit-tokens 8000000 --out data/bundles`. It took 52 s,
+  including `check_bundle`, with a peak memory footprint of 4.1 GB.
+- **Size:** 21 units of up to 8M tokens each (`colab.md` §5). The units take 127.7 MB; the whole
+  folder takes 128.1 MB.
 - **`check_bundle`:** every check passed:
   - checks 1–7 of `colab.md` §2;
   - the golden folder;
   - 1,000 sampled rows, rendered and tokenized again.
-- **The bundle id changes** whenever the headline table changes.
+- **The bundle id changes** whenever the headline table changes. Two earlier bundles are
+  superseded: `22d829ac9c9d4c1c` (third-run table) and `518d611225116b8c` (the fill run that
+  still accepted OTC contracts).
 
 ### Golden reference `data/golden/51b93600c28b3493/`
 
-The folder is named after the prompt spec's hash.
+The folder is named after the prompt spec's hash. Its prompts were drawn from the third-run
+table; they test numerics only, so they need not be requests of the current bundle.
 
 - **Command:** `.venv/bin/python -m pipeline.bundle golden` with `--n 2000`. It took 298 s,
   including building the requests, with a peak resident set of 7.1 GB.

@@ -445,6 +445,17 @@ Still open here: the "first 5" threshold and de-duplication of the pool.
 - **The rule.** The same policy applies: a headline whose next session has no price gets no return. It is counted, never filled (ADR-019).
 - **Size.** In 2014–2023 this affects 14,193 (ticker, date) pairs, 1.9% of all pairs (`verified-facts.md` §3).
 
+**Amendment (2026-12-05, user): fill missing prices from IBKR.** This replaces "no other price source is added".
+- **Why.** The gaps had grown large enough to affect the experiments (`critiques.md` 4.19).
+- **What.** For 2,057 common-stock tickers whose news lacks FNSPID prices, daily bars came from the IBKR API (TRADES, regular hours, 2013–2023; `scripts/ibkr_fetch_daily.py`, `data/ibkr/`).
+  - Adjustment does not matter: a return uses one session's open and close.
+  - A ticker is used only if IBKR's company name matches our point-in-time name. IBKR resolves today's holder of a symbol; for example, ABX now returns Abacus, not Barrick Gold.
+  - **Tolerated (user):** matching only first words accepts five other firms, of which only AMBR overlaps its news (34 returns priced from Amber International), and rejects some renamed or differently punctuated ones (WEC, VOYA, Macy's, J.M. Smucker).
+  - **OTC contracts are excluded (user, after a first run that accepted them).** The contract's primary exchange must be a US stock exchange (`scripts/ibkr_accept.py`). For a firm that left its exchange, today's contract is its OTC (PINK) listing, and the bars run on into OTC trading after the delisting. For example, SBNY's bar of 2023-07-31 opens at $0.0003 and closes at $0.05. OTC trading is outside the universe of exchange-listed common stock (ADR-011). The rule drops 48 tickers and 1,464 returns, 0.2% of all pairs. The alternative, cutting each OTC history at its delisting date, would need a delisting date for every contract.
+- **How.** FNSPID rows win, and IBKR only adds the sessions FNSPID lacks. Each return row records its `price_source` (ADR-019 amendment).
+- **Result.** 413 tickers were accepted. Kept headlines in 2014–2023 rise from 1,208,784 to 1,224,863, and tickers from 3,312 to 3,380. Pairs without a price fall from 21,241 to 9,036 (`verified-facts.md` §3).
+- **Still missing.** IBKR resolves only symbols that trade today. 1,406 tickers could not be resolved at all, and delisted firms that still trade OTC are excluded by the rule above. That survivorship gap stays (`critiques.md` 4.12c).
+
 ---
 
 ## ADR-019: `return_join` takes the next session's open-to-close return from FNSPID prices, with tags instead of drops
@@ -469,3 +480,5 @@ Still open here: the "first 5" threshold and de-duplication of the pool.
 - Filling missing prices from another source. ADR-018 rules this out.
 
 **Why:** The window is fixed by ADR-006, and this is the most direct way to measure it with the data we have. Tags keep every row visible, so results can be shown with and without each group.
+
+**Amendment (2026-12-05): IBKR prices fill the gaps (ADR-018 amendment).** With `--fill data/ibkr`, `return_join` adds IBKR bars for the sessions FNSPID lacks. FNSPID rows win, and every `ok` row records `price_source` (`fnspid` or `ibkr`). The alternative above, "ADR-018 rules this out", no longer holds.

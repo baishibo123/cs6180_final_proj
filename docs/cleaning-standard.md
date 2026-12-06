@@ -31,7 +31,8 @@ numbers and their sources live in `verified-facts.md` §3.
 - **Security master.** 79 Wayback snapshots of Nasdaq Trader `nasdaqlisted.txt` and
   `otherlisted.txt` (2013–2023, `data/reference/wayback/`), plus today's two files (ADR-012).
 - **Prices.** The ticker list of FNSPID `Stock_price/full_history.zip`
-  (`data/fnspid/price_tickers.txt`).
+  (`data/fnspid/price_tickers.txt`), plus the tickers the IBKR fill accepts
+  (`data/ibkr/price_tickers.txt`, ADR-018 amendment).
 
 ## 3. Steps
 
@@ -42,8 +43,8 @@ fnspid_news → resolve_universe → check_link → drop_row_duplicates → tag_
 
 | Step | Rule | Effect measured so far | ADR |
 |---|---|---|---|
-| `resolve_universe` | Resolve each (ticker, news date) to the nearest snapshot entry within 3 years. Keep ordinary common stocks on NYSE, NYSE American or Nasdaq that have a price file. Attach the point-in-time company name. | Unresolved: under 1% of rows per year. Typed as common: 64.8% of 2014–2023 rows. | 011, 012, 017, 018 |
-| `check_link` | Keep a row only if the headline names the firm. Ticker matches: "(XOM)", "(NYSE: XOM)", "$AAPL", or a bare ticker of 3+ letters in a title that is not all caps. Name matches: the point-in-time name without legal suffixes, or its distinctive first word. | Keeps 43.7% of universe rows in 2014–2023 (38.8–50.9% by year). | 014 |
+| `resolve_universe` | Resolve each (ticker, news date) to the nearest snapshot entry within 3 years. Keep ordinary common stocks on NYSE, NYSE American or Nasdaq that have prices: a FNSPID file or an accepted IBKR fill. Attach the point-in-time company name. | Unresolved: under 1% of rows per year. Typed as common: 64.8% of 2014–2023 rows. | 011, 012, 017, 018 |
+| `check_link` | Keep a row only if the headline names the firm. Ticker matches: "(XOM)", "(NYSE: XOM)", "$AAPL", or a bare ticker of 3+ letters in a title that is not all caps. Name matches: the point-in-time name without legal suffixes, or its distinctive first word. | Keeps 43.7% of universe rows in 2014–2023 (38.8–50.8% by year). | 014 |
 | `drop_row_duplicates` | Keep the first row of each (ticker, date, URL). | Removes at most 0.7% of rows per year. | 015 |
 | `tag_price_move` | Set `price_move_kind` ∈ {`list`, `new_high_low`, `technical`, `single_move`, `none`}. | Tags 8.0% of rows passing `check_link`. | 015 |
 
@@ -170,9 +171,10 @@ Every result is shown on:
 
 - **Wider universe.** The common-stock filter is wider than CRSP share codes 10/11, because
   names cannot reveal REITs or foreign incorporation (`critiques.md` 4.17).
-- **Missing price files.** Firms without a FNSPID price file are dropped. Most of them are
-  delisted, so the sample leans toward survivors. The report states this bias (ADR-018,
-  `critiques.md` 4.12c).
+- **Missing prices.** Firms with neither a FNSPID price file nor an accepted IBKR fill are
+  dropped. IBKR resolves only symbols that trade today, and OTC contracts are excluded, so most
+  dropped firms are delisted and the sample leans toward survivors. The report states this bias
+  (ADR-018 and its amendment, `critiques.md` 4.12c).
 - **No cross-time identity.** Identity is resolved point in time and not tracked across time.
   Two firms that shared a recycled symbol within a snapshot gap can be confused (4.18).
 - **Name-matching recall.** Name matching misses aliases ("Google" for Alphabet) and other short
