@@ -1,0 +1,21 @@
+# Python 3.13. Install: python -m venv .venv && .venv/bin/pip install -r requirements.txt
+
+# Data pipeline, analysis, figures, slides, poster and tests (run locally)
+numpy==2.5.5
+pandas==3.1.2
+pyarrow==26.0.1
+matplotlib==3.11.2
+pillow==13.0.0
+pytest==9.2.0
+
+# Model scoring and the input-side exposure test (local dry runs). The full scoring runs used the
+# Google Colab image's preinstalled stack; each run records its exact versions in run.json.
+torch==2.15.0
+transformers==5.24.1
+safetensors==0.8.0
+tokenizers==0.23.3
+huggingface-hub==2.5.0
+
+# Colab launcher only (colab/launch.py), preinstalled on Colab and not needed locally:
+#   google-api-python-client, google-auth, google-auth-httplib2
+# Report: compiled with Tectonic 0.17.0 (a LaTeX engine, not a Python package).
