@@ -1,0 +1,328 @@
+\documentclass{article}
+
+% Course report: the preprint option shows the author and drops line numbers without claiming acceptance.
+\usepackage[preprint]{neurips_2026}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{array}
+\hypersetup{colorlinks=true, linkcolor=[rgb]{0.10,0.25,0.55}, citecolor=[rgb]{0.10,0.25,0.55}, urlcolor=[rgb]{0.10,0.25,0.55}}
+
+\newcommand{\bp}{\,bp}
+\newcommand{\ci}[2]{\,[$#1$, $#2$]}
+
+\title{Did the LLM Read the News or Remember the Future?\\Measuring Look-Ahead Bias with Dated Model Vintages}
+
+\author{%
+  Shibo Bai \\
+  Khoury College of Computer Sciences\\
+  Northeastern University\\
+  Boston, MA \\
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Large language models (LLMs) that read news headlines appear to predict next-day stock returns, but a model trained on text written after the news may simply remember what happened next. We measure how much of this predictive power is look-ahead bias by holding the model architecture, the prompt, the headlines and the trading days fixed and varying only the training cutoff. Using DatedGPT-instruct, twelve yearly vintages of one 1.3B-parameter model each trained only on text up to its year, we score 1.22 million FNSPID headlines from 2014--2023 with three vintages: one that cannot know the news year ($y-1$), one that has read it ($y$), and one that has read every year (2024). Ranking firms into deciles within each of 2,507 trading days, the look-ahead-free vintage earns a top-minus-bottom spread of 9.1\bp{} per day (95\% block-bootstrap interval [4.3, 13.9]). The vintages that saw the future add nothing measurable ($-1.2$\bp{} [$-4.2$, 1.9] and $-0.1$\bp{} [$-2.6$, 2.4]), which bounds any look-ahead premium at about a quarter of the signal, although an input-side likelihood test shows that these vintages did see text from the period. Adding retrieved earlier headlines to the prompt does not help, and a 2013 finance word list matches the LLM to within 1.0\bp{} [$-3.1$, 5.2]. The signal comes mostly from bad news and is concentrated in 2022--2023. All six tests were fixed before any return was joined.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Language models are now routinely used to read financial text. \citet{lopezlira2023chatgpt} showed that asking an LLM whether a headline is good or bad news for a firm yields a score that predicts the firm's next-day return, and a growing literature builds trading signals and economic forecasts on the same idea \citep{chen2022expected}. These results rest on back-tests: the model reads old news and its answers are checked against returns that have already happened. If the model was trained on text written after the news, including later articles about how the story ended, a back-test may measure what the model \emph{remembers} rather than what it can \emph{predict}. \citet{lopezlira2025memorization} show that LLMs can recite economic outcomes from before their training cutoff, and \citet{glasserman2023lookahead} find that hiding firm names changes the measured predictability, while \citet{he2025chronologically} report that look-ahead bias is modest when models are trained only on text available at each date. Which view holds decides whether any LLM text signal evaluated on historical data can be trusted.
+
+The question matters for generative AI beyond finance. Evaluating a pretrained model on data that may have been in its training corpus is the data-contamination problem \citep{sainz2023nlp, golchin2024time}: a model that has seen the answer looks better than it is. Finance is a sharp test case because the ``answer'' (the return) is realized after the input (the headline) and is reported in later text, so contamination has a clear direction in time.
+
+Earlier designs compare different models, or one model on news before and after its training cutoff. Both mix the look-ahead effect with something else: model capability in the first case, and a change in markets between the two windows in the second. Our design removes both confounds. DatedGPT \citep{yan2026datedgpt} provides yearly vintages of one model that differ only in the crawl year of their training text. We score every headline of year $y$ with three vintages, $y-1$ (cannot know year $y$), $y$ (has read year $y$) and 2024 (has read every year), and compare the same firms on the same trading days. Any difference in predictive power is then attributable to what the model could have read.
+
+\paragraph{Research question.} \emph{How much of an LLM's ability to predict next-day stock returns from news headlines is explained by look-ahead bias?} We test two pre-registered hypotheses and two secondary questions:
+\textbf{H1} (replication): the look-ahead-free vintage's scores predict next-day returns;
+\textbf{H2} (look-ahead): vintages that have read the news year earn a larger spread than the look-ahead-free vintage;
+\textbf{Q3}: does placing related earlier headlines in the prompt (retrieval context) improve the signal; and
+\textbf{Q4}: does the LLM beat a fixed finance dictionary that cannot look ahead?
+
+\paragraph{Findings.} H1 holds: the look-ahead-free vintage earns 9.1\bp{} per day [4.3, 13.9]. H2 is not supported: the premium of the vintages that saw the future is $-1.2$ and $-0.1$\bp{}, with upper 95\% bounds of 1.9 and 2.4\bp{}, about a quarter of the signal at most. An input-side test confirms that the later vintages did see text of the period, so the null is not an artifact of identical models. Retrieval context does not help, and a 2013 word list does about as well as the LLM. The signal comes mainly from the worst news and from 2022--2023. Our contributions are (i) a design that isolates the training cutoff, (ii) six tests and the reading rules for every split fixed before returns were joined, with block-bootstrap intervals, (iii) a bounded null result for look-ahead bias at this model scale, which contrasts with a large premium reported for the same model family in a different design, and (iv) an open, tested pipeline.\footnote{Code: \url{https://github.com/baishibo123/cs6180_final_proj}.}
+
+\section{Literature review}
+\label{sec:lit}
+
+\paragraph{Text and returns.} News content predicts returns: \citet{tetlock2007giving} links pessimistic media tone to lower subsequent prices, and \citet{loughran2011liability} build finance-specific word lists because general-purpose sentiment lists misclassify words such as \emph{liability}. Supervised text models \citep{ke2019predicting} and LLM embeddings \citep{chen2022expected} extend this to learned representations. \citet{lopezlira2023chatgpt} prompt a chat model to label headlines as good or bad news and find that the labels predict next-day returns; their main sample lies after the model's training cutoff. We replicate their prompt-and-label approach with an open model, so that we can control what the model has read, and keep the Loughran--McDonald lists as a baseline that cannot look ahead.
+
+\paragraph{Look-ahead bias and memorization.} \citet{glasserman2023lookahead} compare GPT sentiment on original and anonymized headlines and find that removing firm names can raise in-sample performance, which they attribute to a distraction effect rather than to memorized outcomes. \citet{lopezlira2025memorization} show that LLMs reproduce pre-cutoff economic data and market outcomes with high accuracy, so that back-tests before the cutoff cannot separate forecasting from recall. In the broader LLM literature, memorization grows with model size and repetition \citep{carlini2023quantifying}, benchmark contamination inflates scores \citep{sainz2023nlp, golchin2024time}, and token likelihoods reveal whether text was seen in pretraining \citep{shi2024detecting}. Our input-side exposure test borrows this likelihood view.
+
+\paragraph{Chronologically consistent models.} A remedy is to train models only on text available at each date. ChronoGPT \citep{he2025chronologically, he2025instruction} trains yearly vintages from 1999 on and finds the bias modest; point-in-time models \citep{kelly2026pit} train one continual stream with dated checkpoints; DatedGPT \citep{yan2026datedgpt} trains each yearly vintage from scratch on about 100B tokens of FineWeb-Edu \citep{penedo2024fineweb} filtered by crawl date. On 61,290 firm-day headlines from 2014--2024, \citet{yan2026datedgpt} regress returns on the look-ahead-free score and on the difference between the 2024 vintage's score and it, and report a large premium for DatedGPT-instruct (26.4\bp{} per standard deviation, $t = 10.65$).
+
+\paragraph{Retrieval context.} Retrieval-augmented generation supplies a model with related documents at inference time \citep{lewis2020rag}. For news, earlier related headlines could help the model judge whether a story is new; we retrieve them with BM25 \citep{robertson2009bm25}, fitted only on past text so that retrieval itself cannot look ahead.
+
+\paragraph{Gap.} Prior estimates of look-ahead bias either compare different model families, or pre- and post-cutoff windows that differ in market conditions, or regress returns on score differences in samples of tens of thousands of headlines. We compare portfolio spreads of vintages of one model that differ only in training cutoff, on the same 1.2 million headlines and the same 2,507 trading days, with every test fixed in advance and with an input-side check that the vintages did see the period.
+
+\section{Methodology}
+\label{sec:method}
+
+\subsection{Data}
+\label{sec:data}
+
+\paragraph{News.} We use FNSPID \citep{dong2024fnspid}, a public dataset of time-aligned financial news and prices, and keep headlines dated 2014--2023. Cleaning drops only three kinds of rows and tags a fourth: (1) the ticker must be an ordinary common stock listed on NYSE, NYSE American or Nasdaq, resolved against a point-in-time security master built from archived Nasdaq Trader directories, and must have daily prices: FNSPID's price file or, for 2,057 tickers without one, daily bars from Interactive Brokers whose company name matches and whose contract trades on a US exchange; (2) the headline must name the tagged firm by company name or ticker; (3) exact repeats of (ticker, date, URL) are dropped, while the same story at another URL is kept as genuine repeated coverage; (4) headlines that only report the stock's own price move (e.g.\ ``shares fall 5\%'') are tagged and kept. This leaves 1,224,863 headlines.
+
+\paragraph{Returns and unit of analysis.} FNSPID headlines carry dates but no times, so each headline is matched to the next trading session after its date. The outcome is that session's open-to-close return minus SPY's return over the same session, in basis points (bp); FNSPID prices are used where they exist, and Interactive Brokers bars fill only the sessions FNSPID lacks. The unit of analysis is the \emph{firm-session}: a ticker and its next session, scored by the mean score of its headlines. There are 734,998 firm-sessions with a usable return.
+
+\subsection{Models and routing}
+\label{sec:models}
+
+DatedGPT-instruct \citep{yan2026datedgpt} has one vintage per year from 2013 to 2024. All vintages share the architecture (a 1.3B-parameter Llama-style decoder with a 2,048-token context), the recipe and the data source; vintage $v$ is trained from scratch on text crawled up to year $v$ and instruction-tuned on QA pairs built from that year's documents. A headline of year $y$ is scored by three vintages (Figure~\ref{fig:design}):
+\begin{itemize}
+\item vintage $y-1$, whose training text ends before the news year, so it is \textbf{free of look-ahead};
+\item vintage $y$, which has read the news year, including later reports on the same stories; and
+\item vintage 2024, which has read every year of the sample, the situation of an off-the-shelf model used in a back-test.
+\end{itemize}
+Because the three scores refer to the same headline, firm and session, a difference between their spreads cannot come from the news sample or the market regime.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_design.pdf}
+  \caption{Routing of one headline. A headline of year $y$ is scored by three vintages of the same model that differ only in where their training text ends (bars). The example is a typical headline: the range of its three scores (0.17) is close to the median range over all headlines (0.18).}
+  \label{fig:design}
+\end{figure}
+
+\subsection{Prompt and score}
+\label{sec:prompt}
+
+We use the prompt of \citet{yan2026datedgpt}, which follows \citet{lopezlira2023chatgpt}:
+\begin{quote}\small
+\texttt{Classify this news headline as either good, or bad, or neutral for the stock price of \{company\}. Headline: \{headline\}}
+\end{quote}
+We do not sample an answer. One forward pass gives the next-token probabilities $p_{\text{good}}$, $p_{\text{bad}}$ and $p_{\text{neutral}}$ of the three label tokens, and the score is
+\begin{equation}
+s = \frac{p_{\text{good}} - p_{\text{bad}}}{p_{\text{good}} + p_{\text{bad}} + p_{\text{neutral}}} \in [-1, 1].
+\end{equation}
+The three labels hold at least 99\% of the next-token mass for 90\% of rows, so the model follows the format. We chose $s$ over the log-odds $\log p_{\text{good}} - \log p_{\text{bad}}$ before joining returns, because $s$ is bounded and puts neutral answers in the middle; the choice matters, since the log-odds would move 57--60\% of firm-sessions to another decile. Scoring ran in fp16 on one Google Colab GPU session: 6.8M prompts and 732M tokens, with no prompt dropped. On a fixed set of golden prompts, fp16 scores differ from a full-precision reference by at most 0.0061 in probability. Model revisions are pinned, because one vintage's checkpoint was replaced after publication.
+
+\subsection{Portfolio layout and tests}
+\label{sec:tests}
+
+Within each trading session, firm-sessions are ranked by their score and split into deciles, $D = \lceil 10\,r/n \rceil$, with ties ordered by ticker. Only sessions with at least 50 firm-sessions enter (2,507 sessions; median 279 firm-sessions). A vintage's \emph{spread} in a session is the mean excess return of decile 10 minus that of decile 1, and every session weighs the same. We report this layout rather than a single regression coefficient, because it shows where in the score distribution the signal sits. The six tests in Table~\ref{tab:tests} were fixed before any return was joined. Tests 2--6 difference two spreads within each session, so every contrast compares the same firms on the same day.
+
+Intervals come from a moving-block bootstrap over sessions \citep{kunsch1989jackknife} with blocks of 21 sessions (about a month), 2,000 draws and seed 0, using percentile intervals; the same resamples are reused for every statistic and split. A test \emph{holds} when its 95\% interval excludes zero. We make no multiple-testing correction for the six pre-specified tests. Every other interval (by year, by month, in subsets) is descriptive, and we fixed in advance how each split would be read (Section~\ref{sec:time}).
+
+\subsection{Baselines, ablations and checks}
+\label{sec:ablations}
+
+\paragraph{Dictionary baseline (Q4).} The Loughran--McDonald lists as they stood at the end of 2013 (354 positive and 2,329 negative words) give each headline a tone $(P-N)/(P+N)$, zero without a list word. Firm-sessions are grouped by the sign of their mean tone. To compare at equal breadth, the LLM's spread is recomputed in each session from the same number of firms at each end as the dictionary's positive and negative groups (medians 36 and 34).
+
+\paragraph{Context arm (Q3).} With vintage $y-1$, the prompt is extended (layout B: context block, headline, question last) in three arms: no context; the five most relevant earlier headlines, ranked by BM25 against a pool of headlines from the previous 92 days with IDF fitted on that pool only; and five unrelated headlines drawn at random from the same pool (placebo). The placebo separates the content of the retrieved news from the mere presence of more text.
+
+\paragraph{Robustness sets.} The tests are repeated without price-move headlines, without list headlines (e.g.\ ``10 stocks to watch''), and without low-price or extreme-move firm-sessions. Returns are not winsorized.
+
+\paragraph{Input-side exposure.} To check that later vintages did see the period, we measure how much more familiar a vintage finds year-$y$ headlines than year-$(y{-}1)$ headlines, and subtract the same difference for vintage $y-1$:
+$\Delta_y = [\ell_{y}(T_y) - \ell_{y}(T_{y-1})] - [\ell_{y-1}(T_y) - \ell_{y-1}(T_{y-1})]$,
+where $\ell_v(T)$ is the mean per-token log-likelihood that vintage $v$ assigns to a sample $T$ of 2,000 titles, and $\Delta'_y$ is the same with vintage 2024 in place of vintage $y$. Intervals bootstrap over titles.
+
+\subsection{Pivots from the proposal}
+\label{sec:pivots}
+
+Table~\ref{tab:pivots} lists what changed from the proposal and why. The main change replaced a before/after-cutoff comparison of Llama~2 \citep{touvron2023llama2} with a Pythia reference \citep{biderman2023pythia}, which compares different time windows, by vintages of one model on the same headlines. We dropped H3 (entity masking) because it asks how much of the look-ahead gap masking closes, and no gap was found.
+
+\begin{table}[t]
+  \caption{Changes from the proposal and the reason for each.}
+  \label{tab:pivots}
+  \centering
+  \small
+  \begin{tabular}{>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.37\linewidth}}
+    \toprule
+    Proposal & Final design & Reason \\
+    \midrule
+    Llama-2-chat before vs after its cutoff, Pythia as reference & DatedGPT vintages $y-1$, $y$, 2024 on the same headlines & Windows differ in markets; vintages differ only in cutoff \\ \addlinespace
+    Regression with date-clustered errors & Within-session deciles, block bootstrap & Shows where the signal sits; fixed in advance \\ \addlinespace
+    Probe asking for the realized move & Input-side likelihood test & Measures exposure without relying on generation \\ \addlinespace
+    H3: entity masking & Dropped & No look-ahead gap to close \\ \addlinespace
+    --- & Context arm with placebo & Tests whether retrieved news adds information \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Experimental results and discussion}
+\label{sec:results}
+
+\subsection{Main tests}
+\label{sec:main}
+
+Table~\ref{tab:tests} gives the six tests. \textbf{H1 holds}: ranked by the look-ahead-free vintage, the best-news decile beats the worst-news decile by 9.1\bp{} per day [4.3, 13.9]. \textbf{H2 is not supported}: the vintage that has read the news year earns $-1.2$\bp{} less [$-4.2$, 1.9], and the vintage that has read every year $-0.1$\bp{} [$-2.6$, 2.4]. The upper bounds, 1.9 and 2.4\bp{}, limit any look-ahead premium to about a quarter of the 9.1\bp{} signal. \textbf{Q3}: retrieval context does not help; all three context contrasts are negative and include zero.
+
+\begin{table}[t]
+  \caption{The six tests, fixed before returns were joined. Means over 2,507 sessions in bp per day, with 95\% moving-block bootstrap intervals. A test holds when its interval excludes zero.}
+  \label{tab:tests}
+  \centering
+  \small
+  \begin{tabular}{lllc}
+    \toprule
+    Test & Contrast & Mean [95\% interval] & Holds \\
+    \midrule
+    1 (H1) & Spread of vintage $y-1$ & \phantom{$-$}9.1 [4.3, 13.9] & yes \\
+    2 (H2) & Vintage $y$ $-$ vintage $y-1$ & $-1.2$ [$-4.2$, 1.9] & no \\
+    3 (H2) & Vintage 2024 $-$ vintage $y-1$ & $-0.1$ [$-2.6$, 2.4] & no \\
+    4 (Q3) & Top-5 context $-$ placebo & $-1.0$ [$-3.8$, 1.8] & no \\
+    5 (Q3) & Top-5 context $-$ no context & $-2.1$ [$-4.8$, 0.6] & no \\
+    6 (Q3) & Placebo $-$ no context & $-1.1$ [$-3.4$, 1.3] & no \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Figure~\ref{fig:deciles} shows the decile curves. The three vintages trace nearly the same curve: a steep rise from decile 1 to decile 4, then a flat, noisy stretch, with decile 10 slightly above it. Spreads are 9.1, 7.9 [3.4, 12.5] and 9.0 [4.2, 13.9]\bp{} for vintages $y-1$, $y$ and 2024. Summed over ten years (Figure~\ref{fig:cumulative}), the daily spreads reach 227\%, 198\% and 226\%, not compounded and before trading costs.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_deciles.pdf}
+  \caption{Next-session excess return by news decile for the three vintages (mean over sessions, bp; bars are 95\% intervals). The curves overlap: knowing the news year, or every year, does not sharpen the ranking. Every decile is below SPY, because firms in the news underperform the market on average by about 5\bp{}.}
+  \label{fig:deciles}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_cumulative.pdf}
+  \caption{Daily spread (decile 10 minus decile 1) summed over 2014--2023, in \%, not compounded and before costs. The look-ahead-free vintage (blue) ends where the vintage that has read every year ends (aqua). The steep rise after 2022 carries most of the total (Section~\ref{sec:time}).}
+  \label{fig:cumulative}
+\end{figure}
+
+\subsection{Where the signal comes from}
+\label{sec:sources}
+
+\paragraph{Bad news.} The worst-news decile averages $-10.9$\bp{} [$-14.8$, $-7.0$], against $-5.1$\bp{} for deciles 2--9 and $-1.8$\bp{} for decile 10, so about two thirds of the spread comes from the worst news (Figure~\ref{fig:sources}, left). The dictionary shows the same asymmetry (right): firm-sessions with negative tone earn $-11.1$\bp{} [$-15.4$, $-7.4$], while those with positive tone ($-4.0$) earn no more than those without a list word ($-4.2$).
+
+\paragraph{The LLM against a 2013 word list (Q4).} The dictionary's positive-minus-negative spread is 7.1\bp{} [3.2, 10.8]. Recomputed from the same number of firms at each end, the LLM's spread is 8.1\bp{} [4.3, 11.6], and the difference is 1.0\bp{} [$-3.1$, 5.2]. A 1.3B instruction-tuned model does not measurably beat a fixed list of words chosen in 2011--2013.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_sources.pdf}
+  \caption{Left: next-session excess return by the look-ahead-free vintage's news decile. Right: firm-sessions grouped by the sign of their Loughran--McDonald tone (lists as of 2013). In both, only the most negative group stands apart; most of the signal is in identifying bad news.}
+  \label{fig:sources}
+\end{figure}
+
+\paragraph{Price-move headlines and tails.} Headlines that only report the stock's own move (``shares fall 5\%'') crowd the extreme deciles: they are 10.7\% of decile 1 and 10.6\% of decile 10, against 3.9\% of all ranked headlines. If they carried the signal, the spread would shrink without them; instead it is 9.0\bp{} [4.4, 13.8] against 9.1 (Table~\ref{tab:sets}). Removing low-price and extreme-move firm-sessions lowers the spread to 6.8\bp{} [2.7, 11.0], so the tails contribute about a quarter of it, but H1 holds in every large set and H2 fails in every one.
+
+\begin{table}[t]
+  \caption{The look-ahead tests in each large comparison set (bp per day, 95\% intervals). Sets other than \emph{All} are described, not tested; $^{*}$ marks an interval that excludes zero.}
+  \label{tab:sets}
+  \centering
+  \small
+  \begin{tabular}{lccc}
+    \toprule
+    Set (firm-sessions) & Spread $y-1$ & $y - (y{-}1)$ & $2024 - (y{-}1)$ \\
+    \midrule
+    All (734,998) & 9.1 [4.3, 13.9]$^{*}$ & $-1.2$ [$-4.2$, 1.9] & $-0.1$ [$-2.6$, 2.4] \\
+    No price-move headlines (685,275) & 9.0 [4.4, 13.8]$^{*}$ & $-0.6$ [$-4.0$, 2.6] & $-0.6$ [$-3.2$, 1.9] \\
+    No list headlines (691,483) & 8.6 [3.4, 13.8]$^{*}$ & \phantom{$-$}0.3 [$-3.0$, 3.6] & \phantom{$-$}0.8 [$-1.9$, 3.4] \\
+    No low-price or extreme-move (694,164) & 6.8 [2.7, 11.0]$^{*}$ & $-1.1$ [$-3.5$, 1.5] & $-0.1$ [$-2.3$, 2.2] \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Over time: concentration and the reading rules}
+\label{sec:time}
+
+Figure~\ref{fig:years} splits the spreads by year. The 493 sessions of 2022--2023 (20\% of the sample) carry 70\% of the look-ahead-free vintage's summed spread; yearly spreads for 2014--2021 range from $-1.1$ to 11.9\bp{}, and most of their intervals include zero. This concentration is the largest caveat on the size of H1, but it does not touch H2: the gaps between vintages are small in every year.
+
+We fixed two reading rules before joining returns. First, a gap between vintage 2024 and vintage $y-1$ that came from the larger training pool's general capability should shrink as the two crawl years draw closer (eleven years apart in 2014, two in 2023), while a gap from knowing year $y$ should not depend on that distance. The yearly gaps (2.4, $-4.4$, $-3.8$, 9.4, $-4.1$, 2.3, $-1.7$, $-8.8$, 9.9, $-1.8$\bp{}) scatter around zero with neither pattern. Second, a gap between vintages $y$ and $y-1$ that came from the aftermath of the news would shrink through the calendar year; the monthly gaps move around zero with no trend (Appendix, Figure~\ref{fig:months}). Of the 44 descriptive gap intervals (20 by year, 24 by month), about two would exclude zero by chance; six do, with mixed signs and no trend, so we read none of them as a finding.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_years.pdf}
+  \caption{By year (bp; bars are 95\% intervals, descriptive). Top: the three vintages' spreads; 2022 and 2023 dominate. Bottom: within-session gaps to the look-ahead-free vintage scatter around zero with no trend in the distance between crawl years.}
+  \label{fig:years}
+\end{figure}
+
+\subsection{Did the later vintages see the future?}
+\label{sec:exposure}
+
+A null on the return side would mean little if the vintages had not seen the period. The input-side test says they did: vintage $y$ finds year-$y$ titles more familiar by $\Delta_y = 0.029$ nats per token [0.018, 0.039], and vintage 2024 by $\Delta'_y = 0.049$ [0.043, 0.056]. Conditioning on the first half of each title, the second half gains 0.035 and 0.066 nats. These gains are small next to the differences in general level between adjacent vintages (up to 0.45 nats), and the share of titles with large likelihood jumps barely changes, so we see no sign of verbatim memorization of headlines. Exposure is measurable on the input side, but it does not turn into a premium on the return side.
+
+\subsection{Error analysis and unexpected observations}
+\label{sec:errors}
+
+\paragraph{Per-headline disagreement without a portfolio effect.} The vintages do read headlines differently: over all headlines, the median range of the three scores is 0.18, and all three agree in sign for 87\%. In the example of Figure~\ref{fig:design}, the later vintages score the Boeing 737 MAX headline more negatively ($-0.91$, $-0.93$) than the look-ahead-free vintage ($-0.76$). Such differences reorder firms within the middle deciles, but they do not move firms between the extremes often enough, or in the right direction, to change the spread.
+
+\paragraph{Context hurts slightly.} All three context contrasts are negative. In the described sets without list headlines or without extreme moves, the top-5 context lowers the spread by about 3\bp{}, with intervals that exclude zero. Part of the explanation is the layout itself: placing the question after the headline shifts answers towards neutral (67\% neutral without context, against 35\% for the replication prompt) and moves a headline's score by 0.28 on average, while the context moves it by only 0.13--0.15. A small model may treat extra headlines as noise rather than evidence.
+
+\paragraph{Everything is below the market.} Every decile earns less than SPY. Firms in the news underperform on average by about 5\bp{} per session, so the signal is relative: the model separates worse from better news, not losers from winners.
+
+\paragraph{Contrast with the DatedGPT paper.} \citet{yan2026datedgpt} report a large premium for the same model family, while we find none. The designs differ in three ways we cannot separate here: their estimand is the return loading on the \emph{difference} between the 2024 and look-ahead-free scores in a regression with firm and date fixed effects, whereas ours is the difference between decile spreads; their sample has 61,290 firm-day headlines against our 734,998 firm-sessions; and their headline sample and return definition need not match ours. A score difference can load on returns through a few firms without changing which firms land in the extreme deciles, which is what a trading signal uses.
+
+\subsection{Limitations}
+\label{sec:limits}
+
+\begin{itemize}
+\item \textbf{One model family and one prompt.} DatedGPT vintages have 1.3B parameters. Larger models memorize more \citep{carlini2023quantifying}, so the bound we find may not hold for them.
+\item \textbf{Concentration in time.} Two years carry most of the spread, so the ten-year mean leans on 2022--2023.
+\item \textbf{Costs and timing.} The spread trades both tails every day and is before costs. Headlines are date-only, so returns start at the next open; intraday timing is not available.
+\item \textbf{Universe.} Results describe US common stocks with FNSPID news coverage; firms with more news weigh more. Delisted firms whose symbols no longer resolve have no price history and drop out, a survivorship gap.
+\item \textbf{Numerics.} Scores were computed in fp16; the golden check bounds the error at 0.0061 in probability, and fp16 moves neither the top nor the bottom decile on the golden prompts.
+\end{itemize}
+
+\paragraph{What we would do differently.} With more time we would (i) repeat the routing with a larger point-in-time family \citep{kelly2026pit} to see whether a premium appears with scale, (ii) report the regression estimand of \citet{yan2026datedgpt} on our sample to reconcile the two results, (iii) add a second prompt and timestamped news, and (iv) add turnover, costs and a Sharpe ratio, which the proposal listed and which we did not complete.
+
+\section{Conclusion and future work}
+\label{sec:conclusion}
+
+Holding the model, prompt, headlines and trading days fixed and varying only the training cutoff, we find that a 1.3B LLM's headline scores predict next-day returns without any chance of look-ahead (9.1\bp{} per day), and that vintages which read the future add nothing measurable: any look-ahead premium is at most about 2\bp{}, a quarter of the signal, even though these vintages demonstrably saw text from the period. The model reads the news rather than remembering the future, but it reads it no better than a 2013 word list, and mostly by spotting bad news. For back-tests of LLM text signals, the implication is that dated vintages make look-ahead measurable rather than assumed, and that at this scale the larger risk to a back-test is not memorization but a signal concentrated in a few years.
+
+Next steps are concrete: run the same three-vintage routing on larger point-in-time models to test whether a premium emerges with scale; estimate the regression premium of \citet{yan2026datedgpt} on our sample to reconcile the two findings; add trading costs, turnover and Sharpe ratios; and test whether instructing the model to ignore retrieved context, or using a larger model, turns the context arm from noise into evidence.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+
+\section{Reproducibility}
+\label{app:repro}
+
+\paragraph{Code structure.} The repository holds a Python package \texttt{pipeline/} and a Colab runbook \texttt{colab/}: \texttt{news\_filter} and \texttt{pit\_directory} clean the headlines and resolve the universe; \texttt{return\_join} attaches next-session returns; \texttt{context\_pool} ranks earlier headlines with BM25 and draws placebos; \texttt{bundle} and \texttt{scoring} build the prompts and collect the label log-probabilities written by the Colab job; \texttt{exposure} runs the likelihood test; \texttt{lm\_baseline} applies the dictionary; \texttt{analysis} computes deciles, spreads, the six tests and the bootstrap; \texttt{figures} and \texttt{paper\_figures} draw the figures. Each module has unit tests (\texttt{tests/}).
+
+\paragraph{Settings.} Vintages: DatedGPT-instruct 2013--2024 at pinned revisions; prompt as in Section~\ref{sec:prompt}; one forward pass per prompt, fp16, 2,048-token context; next-token log-probabilities of \texttt{good}, \texttt{bad}, \texttt{neutral}. Layout: sessions with at least 50 firm-sessions, deciles $\lceil 10r/n\rceil$, ties by ticker. Bootstrap: moving blocks of 21 sessions, 2,000 draws, seed 0, percentile intervals. Context pool: headlines from the previous 92 days, deduplicated by normalized text, BM25 fitted on the pool; placebo seed 0. Dictionary: Loughran--McDonald Master Dictionary 1993--2025, words flagged by the end of 2013.
+
+\paragraph{Commands.} After scoring, the tables and figures rebuild in seconds:
+\begin{small}
+\begin{verbatim}
+python -m pipeline.analysis --out data/results
+python -m pipeline.paper_figures --results data/results --out report/figures
+python -m pytest -q tests
+\end{verbatim}
+\end{small}
+
+\section{Additional results}
+\label{app:more}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_months.pdf}
+  \caption{Within-session gaps to the look-ahead-free vintage by calendar month (sessions of 2014--2023 pooled; bp, 95\% intervals, descriptive). No trend through the year; September's $y-(y{-}1)$ gap of 15.3\bp{} [3.7, 30.5] is isolated.}
+  \label{fig:months}
+\end{figure}
+
+\begin{table}[h]
+  \caption{Context arm (vintage $y-1$, layout B): decile 1, decile 10 and their spread (bp, 95\% intervals).}
+  \label{tab:context}
+  \centering
+  \small
+  \begin{tabular}{lccc}
+    \toprule
+    Arm & Decile 1 & Decile 10 & Spread \\
+    \midrule
+    No context & $-11.4$ [$-15.4$, $-7.5$] & $-1.4$ [$-5.5$, 2.3] & 9.9 [5.1, 14.7] \\
+    Top-5 related earlier headlines & $-11.1$ [$-15.1$, $-7.4$] & $-3.3$ [$-7.3$, 0.4] & 7.9 [3.0, 12.3] \\
+    Five placebo headlines & $-11.5$ [$-15.3$, $-7.7$] & $-2.6$ [$-6.9$, 0.9] & 8.9 [3.9, 13.7] \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\end{document}
