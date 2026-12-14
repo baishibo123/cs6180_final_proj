@@ -98,18 +98,20 @@ def dodged(ax, cats: list, series: dict[str, tuple[str, pd.DataFrame]], connect:
     zero_line(ax)
 
 
-def forest(ax, rows: list[dict], xlabel: str) -> None:
-    """One row per dict (label, mean, lo, hi, color, strong, faint): interval, point, label left, value right."""
+def forest(ax, rows: list[dict], xlabel: str, size: float = 12, scale: float = 1.0) -> None:
+    """One row per dict (label, mean, lo, hi, color, strong, faint): interval, point, label left, value right.
+    `size` is the value labels' font size; `scale` multiplies line widths and marker sizes (the poster uses 2.5)."""
     y = np.arange(len(rows))[::-1]
     for yi, r in zip(y, rows):
         if np.isnan(r["mean"]):
             continue
         alpha = 0.45 if r.get("faint") else 0.9
-        ax.hlines(yi, r["lo"], r["hi"], color=r["color"], lw=3 if r.get("strong") else 2.2, alpha=alpha, zorder=2)
-        ax.plot(r["mean"], yi, "o", color=r["color"], ms=9 if r.get("strong") else 7, mec="white", mew=1.5,
-                zorder=3)
+        ax.hlines(yi, r["lo"], r["hi"], color=r["color"], lw=(3 if r.get("strong") else 2.2) * scale, alpha=alpha,
+                  zorder=2)
+        ax.plot(r["mean"], yi, "o", color=r["color"], ms=(9 if r.get("strong") else 7) * scale, mec="white",
+                mew=1.5 * scale, zorder=3)
         ax.text(1.02, yi, f"{r['mean']:.1f}  [{r['lo']:.1f}, {r['hi']:.1f}]".replace("-", "−"),
-                transform=ax.get_yaxis_transform(), va="center", fontsize=12,
+                transform=ax.get_yaxis_transform(), va="center", fontsize=size,
                 color=INK if r.get("strong") else INK2)
     ax.set_yticks(y, [r["label"] for r in rows])
     for tick, r in zip(ax.get_yticklabels(), rows):

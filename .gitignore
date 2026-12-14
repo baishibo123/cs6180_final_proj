@@ -11,3 +11,9 @@ __pycache__/
 
 # Model weights (downloaded from Hugging Face; ~2.7 GB per vintage)
 /models/
+
+# Slides, poster and video: they carry the headshot, so they stay out of the public repo
+/deliverables/
+
+# Report: preview PNGs of the figures
+/report/figures/*.png
